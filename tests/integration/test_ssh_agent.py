@@ -6,13 +6,14 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from support import log_text
+from support import log_text, posix_only
 
 from kpx_mcp.editing.attachments import attachment_import
 from kpx_mcp.editing.entries import add_entry
 from kpx_mcp.injection.ssh_key import ssh_add
 
 
+@posix_only
 @pytest.mark.skipif(not shutil.which("ssh-agent") or not shutil.which("ssh-keygen"),
                     reason="needs OpenSSH")
 def test_ssh_add_encrypted_key(vault_env, tmp_path, monkeypatch):

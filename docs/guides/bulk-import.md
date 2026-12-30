@@ -1,8 +1,8 @@
-# 批次匯入
+# Bulk import
 
-`kpx import spec.json [--dry-run]`，MCP 為 `kp_import_spec`。
+`kpx import spec.json [--dry-run]`, or `kp_import_spec` over MCP.
 
-規格只寫每個值在現有檔案的哪裡，不寫值，所以規格本身沒有祕密。
+The spec says where each value is in existing files, not the value itself, so the spec holds no secrets.
 
 ```json
 {
@@ -23,35 +23,35 @@
 }
 ```
 
-## 定位方式
+## Locators
 
-純字串是非祕密的常值，物件則指向值的位置：
+A plain string is a literal that is not secret. An object points to a value:
 
-| 定位 | 取得 |
+| Locator | Value |
 |---|---|
-| `{"line": N, "code": k}` | 第 N 行第 k 個 code span |
-| `{"line": N, "cell": k}` | 第 N 行第 k 個表格欄位，去掉反引號與 `**` |
-| `{"line": N, "after": "x", "until": "y"}` | 第 N 行兩個錨點之間的文字 |
-| `{"line": N, "regex": "(..)"}` | 第 N 行 regex 的第一個群組 |
-| `{"lines": [a, b]}` | 第 a 到 b 行原文 |
-| `{"whole": true}` | 整個檔 |
-| `{"env": "KEY"}` | dotenv 的值 |
-| `{"json": "a.b"}` | JSON 路徑的值 |
-| `{"literal": "x"}` | 常值 |
+| `{"line": N, "code": k}` | Code span k on line N |
+| `{"line": N, "cell": k}` | Table cell k on line N, without backticks and `**` |
+| `{"line": N, "after": "x", "until": "y"}` | Text between two anchors on line N |
+| `{"line": N, "regex": "(..)"}` | First group of the expression on line N |
+| `{"lines": [a, b]}` | Lines a to b, unchanged |
+| `{"whole": true}` | The whole file |
+| `{"env": "KEY"}` | A dotenv value |
+| `{"json": "a.b"}` | The value at a JSON path |
+| `{"literal": "x"}` | A literal |
 
-行號與 k 都從 1 起算。每個物件可再加：
+N and k start at 1. Every object also accepts:
 
-- `"file"`：相對於 `base` 的檔案
-- `"strip": true`：去掉頭尾空白
-- `"contains"`：該行必須含有的非祕密錨點，行號漂移時會中止
+- `"file"`: a file relative to `base`
+- `"strip": true`: remove surrounding whitespace
+- `"contains"`: a non-secret anchor the line must contain; the import stops if lines have moved
 
-## 條目的其他欄位
+## Other entry fields
 
-- `{"ref": "Shared/..."}`：帳號或密碼改存成參照
-- 附件：`{"file": ..}` 或 `{"name": .., "content": <定位>}`
+- `{"ref": "Shared/..."}`: store the username or password as a reference
+- Attachments: `{"file": ..}` or `{"name": .., "content": <locator>}`
 - `"ssh_agent": {"attachment", "lifetime", "add_at_open", "confirm"}`
 
-## 保證
+## Guarantees
 
-- 所有值都解析成功才開始寫入，寫入前先備份 vault
-- 可重複執行，結果為 create、update 或 unchanged
+- Nothing is written until every value is found, and the database is backed up first
+- It can be repeated; each entry reports created, updated or unchanged

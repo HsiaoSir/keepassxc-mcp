@@ -65,8 +65,6 @@ def delete(refs: str | list[str], permanent: bool = False, group: bool = False) 
     if isinstance(refs, str):
         refs = [refs]
     c = load_config()
-    if not c.db.exists():
-        raise KpxError("vault does not exist")
     bpath = backup(c, "delete")
     done = []
     with vault(write=True, c=c) as kp:

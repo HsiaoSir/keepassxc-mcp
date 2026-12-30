@@ -2,7 +2,7 @@ import hashlib
 
 from pykeepass import PyKeePass
 
-from kpx_mcp.entries.recycle_bin import without_recycled
+from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import REF_RE, entry_path
 from kpx_mcp.integrations.ssh_agent.keeagent import KEEAGENT
 
@@ -21,7 +21,7 @@ def value_index(kp: PyKeePass) -> dict[str, list[str]]:
             if where not in lst:
                 lst.append(where)
 
-    for e in without_recycled(kp, kp.entries):
+    for e in visible_entries(kp, kp.entries):
         p = entry_path(e)
         if not REF_RE.match(e.password or ""):
             put(e.password, f"{p}#password")

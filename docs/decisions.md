@@ -1,32 +1,42 @@
-# 設計決策
+# Decisions
 
-## 安全
-- **`kpx run` 不提供 MCP 工具**：指令輸出可能把值印回對話。
-- **`run` 的 askpass 輔助檔不含值**：它只讀子程序的環境變數，指令結束即刪除。
-- **SSH 私鑰與 passphrase 不落地**：私鑰走 stdin，passphrase 走暫時的 `SSH_ASKPASS` 與環境變數。
-- **`locate` 只比對 SHA-256**：不回傳、不記錄任何值。
-- **刪除與多條目編輯前先備份**：單一條目編輯的舊版留在條目歷史，所以不另外備份。
-- **匯出的附件與渲染的檔以權限 600 原子寫入**。
+## Security
+- **The MCP server is read-only and hides values by default**: connecting an agent must not hand over the whole database.
+- **Tools that are not allowed are not registered**: a refused tool still invites the agent to try.
+- **`kp_locate` needs the reveal permission**: comparing a file of guesses with stored values can confirm a weak password.
+- **`kp_render_env`, `kp_attachment_export` and `kp_ssh_add` need the reveal permission**: they hand out the value by another route.
+- **An entry outside the allowed groups is reported as not found**: a different message would confirm that it exists.
+- **`KPX_MCP_GROUPS` set without a group is an error**: it must never fall back to all groups.
+- **`kpx run` has no MCP tool**: command output could print the value into the chat.
+- **The askpass helper of `run` holds no value**: it reads the child's environment and is deleted afterwards.
+- **SSH keys and passphrases never touch the disk**: the key goes through stdin, the passphrase through a temporary `SSH_ASKPASS` and the environment.
+- **`locate` compares SHA-256 only**: values are neither returned nor logged.
+- **Exports and rendered files are written atomically with mode 600**.
+- **A username that refers to a password is shown as the raw reference**: otherwise a search would leak the password of another entry, like the reference injection fixed in KeePassXC 2.8.0.
+- **KDBX is read directly, not through the KeePassXC browser protocol**: that protocol looks up by URL and needs the unlocked desktop app, which does not suit scripts and host-based entries.
 
-- **帳號欄位參照到密碼時顯示原始參照**：否則搜尋結果會洩漏別條目的密碼，與 KeePassXC 2.8.0 修正的參照注入同類。
-- **直接讀寫 KDBX，不走 KeePassXC 瀏覽器協定**：該協定以網址查詢，且需要桌面程式開著並已解鎖，無法用於腳本與以主機為主的結構。
+## Unlocking
+- **The master password is kept by the `keyring` package**: the standard library cannot reach the macOS, Windows and Linux keychains.
+- **The key file is tried alone before the keychain**: databases with only a key file stay as fast as before and never cause a keychain prompt. With both, unlocking takes one more key derivation.
+- **`keyring` is imported when needed**: importing it takes about 0.3 seconds.
 
-## 資料完整性
-- **只寫 KDBX 4**：pykeepass 儲存 KDBX 3.1 會弄壞 header hash，因此拒絕寫入，新 vault 也不用 `keepassxc-cli db-create`（它會產生 KDBX 3.1）。
-- **檔案在操作途中被改過就拒絕儲存**：避免蓋掉 KeePassXC app 剛存的內容。
-- **匯入拒絕本身就是 `kp://` 參照的值**：來源已遷移時，過期的規格不會蓋掉真正的值。
-- **匯入先建立參照目標**：`{REF}` 才能指向同一次匯入建立的條目。
-- **多條目編輯先解析全部參照再修改**：任何一個不存在就完全不動。
-- **TOTP 支援 KeePassXC 舊格式**：現有條目可能用 `TOTP Seed`、`TOTP Settings` 屬性或裸 secret。
+## Data integrity
+- **A missing database is an error, only `init` creates one**: a mistyped path must not look like an empty vault.
+- **Existing folders keep their permissions**: the database may be in a shared folder such as Documents.
+- **Only KDBX 4 is written**: pykeepass breaks the header hash of KDBX 3.1. New databases do not use `keepassxc-cli db-create`, which creates KDBX 3.1.
+- **Saving is refused if the file changed meanwhile**: KeePassXC may have just saved it.
+- **A backup comes before deletes and edits of several entries**: a single edit is kept in the entry history instead.
+- **Nothing is deleted for good without `permanent`**: if the recycle bin cannot take it, the command fails, including for the recycle bin itself.
+- **Import refuses a value that is itself a `kp://` reference**: an outdated spec must not overwrite the real value.
+- **Import creates reference targets first**: `{REF}` can then point to an entry of the same import.
+- **Edits of several entries resolve every reference first**: if one is missing, nothing changes.
+- **The older KeePassXC TOTP format is supported**: entries may use `TOTP Seed` and `TOTP Settings` or a bare secret.
 
-## 部署
-- **MCP 直接執行 `~/.local/bin/kpx-mcp`**：不用 `uv run`，免去每個 session 啟動時的環境同步。
+## Log
+- **One file per day, opened for each line**: several processes share the log, and renaming an open file fails on Windows.
+- **Unexpected errors log only their type and location**: messages of other packages may contain values.
 
-## 程式碼
-- **`mcp_server.py` 保留工具函式的 docstring**：MCP SDK 用它產生工具說明，是給模型的規格，不是註解。
-- **依賴方向用標準函式庫的 `ast` 檢查**：規則只有一張表，不值得多一個套件。
-
-## 日誌
-- **非預期錯誤只記類型與堆疊位置，不記訊息**：第三方套件的例外訊息可能帶有值。
-- **自訂輪替處理**：CLI 與多個 MCP 程序共用一個檔，標準的 `TimedRotatingFileHandler` 在別的程序先輪替後會繼續寫舊檔。
-- **沒指定 `permanent` 就不永久刪除**：搬不進回收桶時報錯，包括刪除回收桶本身。
+## Code
+- **`mcp_server.py` keeps docstrings on tool functions**: the MCP SDK turns them into tool descriptions. They are a specification for the model, not comments.
+- **The dependency direction is checked with `ast`**: one table does not justify another package.
+- **SSH features are refused on Windows**: its agent uses a named pipe instead of `SSH_AUTH_SOCK`, and none of this has been tested there.

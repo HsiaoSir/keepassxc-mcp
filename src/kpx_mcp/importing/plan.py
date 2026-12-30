@@ -28,7 +28,7 @@ class PlannedEntry:
 
 def read_plan(spec_path: Path) -> list[PlannedEntry]:
     try:
-        spec = json.loads(spec_path.read_text())
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise KpxError(f"{spec_path.name} is not valid JSON: line {error.lineno} column {error.colno}") from None
     if not isinstance(spec, dict) or not isinstance(spec.get("entries", []), list):

@@ -34,7 +34,7 @@ def _resolve_locator(spec: dict, loc: Any, cache: dict[Path, str]) -> str:
     if p not in cache:
         if not p.is_file():
             raise KpxError(f"file not found: {p}")
-        cache[p] = p.read_text(errors="replace")
+        cache[p] = p.read_text(encoding="utf-8", errors="replace")
     text = cache[p]
     where = p.name
     if loc.get("whole"):

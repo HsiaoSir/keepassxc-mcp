@@ -1,10 +1,13 @@
 [project]
 name = "kpx-mcp"
-version = "1.0.0"
+version = "1.1.0"
 description = "KeePassXC vault: kpx CLI and local MCP server (stdio)"
 readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
+    "keyring>=25.7.0",
     "mcp>=2.4.1",
     "pykeepass>=4.2.0",
     "pyotp>=2.12.5",
@@ -33,4 +36,6 @@ filterwarnings = ["error::DeprecationWarning", "error::PendingDeprecationWarning
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "PLW"]
+preview = true
+explicit-preview-rules = true
+select = ["E", "F", "W", "I", "UP", "B", "PLW", "PLW1514"]

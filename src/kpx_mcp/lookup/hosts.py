@@ -3,7 +3,7 @@ import re
 from pykeepass.entry import Entry
 
 from kpx_mcp.entries.fields import attribute_names, field_references, public_username
-from kpx_mcp.entries.recycle_bin import without_recycled
+from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import entry_path, group_path
 from kpx_mcp.errors import KpxError
 from kpx_mcp.storage.vault import vault
@@ -37,7 +37,7 @@ def host(query: str, site: str | None = None) -> dict:
         raise KpxError("give a host name, IP or alias")
     with vault() as kp:
         exact, partial = [], []
-        for e in without_recycled(kp, kp.entries):
+        for e in visible_entries(kp, kp.entries):
             path = entry_path(e)
             top = path.split("/", 1)[0]
             if top in NON_HOST_GROUPS:

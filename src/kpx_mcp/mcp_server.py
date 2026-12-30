@@ -1,16 +1,19 @@
 import functools
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from kpx_mcp.config import load_config
+from kpx_mcp.config import Config, load_config
 from kpx_mcp.editing.attachments import attachment_export, attachment_import
 from kpx_mcp.editing.entries import add_entry, delete, set_entry
-from kpx_mcp.errors import describe_error
+from kpx_mcp.entries.scope import limited_to
+from kpx_mcp.errors import KpxError, describe_error
 from kpx_mcp.importing.spec import import_spec
 from kpx_mcp.injection.render import render_env
 from kpx_mcp.injection.ssh_key import ssh_add
@@ -23,38 +26,79 @@ from kpx_mcp.lookup.search import search
 
 logger = logging.getLogger(__name__)
 
-mcp = MCPServer(
-    "keepassxc",
-    instructions=(
-        "Local KeePassXC vault (default ~/Vaults/ai.kdbx, key file ~/.config/kpx/ai.key). "
-        "Refer to entries as 'Group/Sub/Title', 'kp://Group/Title#field' or 'uuid:<hex>'. "
-        "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name "
-        "or ssh alias, kp_search for keywords, then pass the returned ref to the next tool. "
-        "kp_search and kp_get_entry never return secret values; use kp_get_secret, kp_totp "
-        "or kp_render_env when a secret is needed. Deletes and multi-entry edits are "
-        "backed up first; every operation is logged without values."
-    ),
-)
-
 RO = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 RW = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 DEL = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
 
 
-def _logged(fn: Callable[..., Any]) -> Callable[..., Any]:
-    @functools.wraps(fn)
-    def inner(*a, **kw):
-        request_id = new_request_id()
-        try:
-            with request("mcp", fn.__name__, request_id):
-                return fn(*a, **kw)
-        except Exception as e:
-            raise ToolError(f"{describe_error(e)} (request_id {request_id})") from None
-    return inner
+class Permission(StrEnum):
+    READ = "always"
+    WRITE = "KPX_MCP_WRITE"
+    REVEAL = "KPX_MCP_REVEAL"
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@dataclass(frozen=True)
+class Tool:
+    function: Callable[..., Any]
+    annotations: ToolAnnotations
+    permission: Permission
+
+
+TOOLS: list[Tool] = []
+
+
+def tool(annotations: ToolAnnotations, permission: Permission = Permission.READ) -> Callable[..., Any]:
+    def register(fn: Callable[..., Any]) -> Callable[..., Any]:
+        @functools.wraps(fn)
+        def inner(*a, **kw):
+            request_id = new_request_id()
+            try:
+                with request("mcp", fn.__name__, request_id), limited_to(load_config().mcp_groups):
+                    return fn(*a, **kw)
+            except Exception as e:
+                raise ToolError(f"{describe_error(e)} (request_id {request_id})") from None
+        TOOLS.append(Tool(inner, annotations, permission))
+        return inner
+    return register
+
+
+def create_server(config: Config) -> MCPServer:
+    granted = {Permission.READ}
+    if config.mcp_write:
+        granted.add(Permission.WRITE)
+    if config.mcp_reveal:
+        granted.add(Permission.REVEAL)
+    server = MCPServer("keepassxc", instructions=_instructions(config))
+    for item in TOOLS:
+        if item.permission in granted:
+            server.add_tool(item.function, annotations=item.annotations)
+    return server
+
+
+def _instructions(config: Config) -> str:
+    text = (
+        "Local KeePassXC vault. "
+        "Refer to entries as 'Group/Sub/Title', 'kp://Group/Title#field' or 'uuid:<hex>'. "
+        "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name "
+        "or ssh alias, kp_search for keywords, then pass the returned ref to the next tool. "
+        "kp_search and kp_get_entry never return secret values. "
+        "Every operation is logged without values. "
+    )
+    if config.mcp_reveal:
+        text += "Use kp_get_secret, kp_totp or kp_render_env only when a secret is needed. "
+    else:
+        text += ("Secret values are not available here. When a command needs one, give the user a "
+                 "'kpx run --env NAME=kp://{Group/Title} -- command' line to run. ")
+    if config.mcp_write:
+        text += "Deletes and multi-entry edits are backed up first. "
+    else:
+        text += "The vault is read-only here. "
+    if config.mcp_groups:
+        text += "Only some groups are visible; an entry outside them is reported as not found. "
+    return text.strip()
+
+
+@tool(RO)
 def kp_search(query: str = "", group: str | None = None, tag: str | None = None,
               regex: bool = False, limit: int = 100) -> dict[str, Any]:
     """Find entries. Matches title, username, URL, notes, tags and attribute names
@@ -66,17 +110,17 @@ def kp_search(query: str = "", group: str | None = None, tag: str | None = None,
     return search(query, group=group, tag=tag, regex=regex, limit=limit)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO)
 def kp_get_entry(ref: str, reveal: bool = False) -> dict[str, Any]:
     """Full entry metadata: fields, notes, custom attributes, tags, attachments
     (name, size), expiry. Password and protected attributes are masked unless
-    reveal=true."""
+    reveal=true, which the user must have allowed."""
+    if reveal and not load_config().mcp_reveal:
+        raise KpxError(f"revealing values is off; the user can allow it with {Permission.REVEAL}=1")
     return get_entry(ref, reveal=reveal)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO, Permission.REVEAL)
 def kp_get_secret(ref: str, field: str | None = None) -> dict[str, Any]:
     """Return one secret value in plaintext. field: password (default), username,
     url, notes, otp (the otpauth URI), totp (current code) or any custom attribute
@@ -84,8 +128,7 @@ def kp_get_secret(ref: str, field: str | None = None) -> dict[str, Any]:
     return get_secret(ref, field)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.WRITE)
 def kp_add(path: str, username: str = "", password: str | None = None,
            generate: int | None = None, url: str | None = None, notes: str | None = None,
            tags: list[str] | None = None, attributes: dict[str, str] | None = None,
@@ -99,8 +142,7 @@ def kp_add(path: str, username: str = "", password: str | None = None,
                           generate=generate)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.WRITE)
 def kp_set(refs: list[str], title: str | None = None, username: str | None = None,
            password: str | None = None, generate: int | None = None, url: str | None = None,
            notes: str | None = None, tags: list[str] | None = None,
@@ -119,23 +161,20 @@ def kp_set(refs: list[str], title: str | None = None, username: str | None = Non
                           move_to=move_to)
 
 
-@mcp.tool(annotations=DEL)
-@_logged
+@tool(DEL, Permission.WRITE)
 def kp_delete(refs: list[str], permanent: bool = False, group: bool = False) -> dict[str, Any]:
     """Delete entries (or groups with group=true). Backs up the vault with a
     timestamp first. Default moves to the Recycle Bin; permanent=true removes."""
     return delete(refs, permanent=permanent, group=group)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO, Permission.REVEAL)
 def kp_totp(ref: str) -> dict[str, Any]:
     """Current TOTP code for an entry, with seconds remaining."""
     return totp(ref)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.WRITE)
 def kp_attachment_import(ref: str, file_path: str, name: str | None = None,
                          replace: bool = False) -> dict[str, Any]:
     """Attach a local file to an entry (name defaults to the file name). The
@@ -143,8 +182,7 @@ def kp_attachment_import(ref: str, file_path: str, name: str | None = None,
     return attachment_import(ref, file_path, name=name, replace=replace)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.REVEAL)
 def kp_attachment_export(ref: str, dest_path: str, name: str | None = None,
                          overwrite: bool = False) -> dict[str, Any]:
     """Write an entry's attachment to dest_path (a file or a directory) with mode
@@ -152,8 +190,7 @@ def kp_attachment_export(ref: str, dest_path: str, name: str | None = None,
     return attachment_export(ref, dest_path, name=name, overwrite=overwrite)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.REVEAL)
 def kp_ssh_add(ref: str, attachment: str | None = None, attribute: str | None = None,
                lifetime: int = 3600, confirm: bool = False) -> dict[str, Any]:
     """Load an entry's private key into ssh-agent via stdin (`ssh-add -t <lifetime> -`),
@@ -163,8 +200,7 @@ def kp_ssh_add(ref: str, attachment: str | None = None, attribute: str | None = 
                         lifetime=lifetime, confirm=confirm)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.REVEAL)
 def kp_render_env(output_path: str, template_path: str | None = None,
                   template: str | None = None, overwrite: bool = True) -> dict[str, Any]:
     """Render a template (file or inline text) replacing every
@@ -174,21 +210,19 @@ def kp_render_env(output_path: str, template_path: str | None = None,
                            overwrite=overwrite)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO)
 def kp_host(query: str, site: str | None = None) -> dict[str, Any]:
     """Find a host by name, IP, ssh alias or address. Hosts are groups <Site>/<Host>/
     with one entry per login (title like "SSH root"); shared passwords are KeePass
     {REF} fields pointing at Shared/... entries. Returns addresses, ssh alias, jump
     host and each login with the shared credential it uses (no values; fetch with
     kp_get_secret on the login path). The same private IP can exist in several
-    sites: then all matches come back with ambiguous=true; pass site (AMS, LON, FRA,
-    NYC, SFO, MAD, Build, Lab) to pick one."""
+    sites: then all matches come back with ambiguous=true; pass site
+    (one of the returned sites) to pick one."""
     return host(query, site=site)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO)
 def kp_lint(expiring_days: int = 30) -> dict[str, Any]:
     """Vault hygiene report, paths only: broken {REF}s, the same secret stored in
     several entries (should be one Shared/ entry plus references), entries missing
@@ -197,8 +231,7 @@ def kp_lint(expiring_days: int = 30) -> dict[str, Any]:
     return lint(expiring_days)
 
 
-@mcp.tool(annotations=RW)
-@_logged
+@tool(RW, Permission.WRITE)
 def kp_import_spec(spec_path: str, dry_run: bool = False) -> dict[str, Any]:
     """Create or update many entries from a JSON locator spec. The spec names where
     each value lives in existing files (line + code span / table cell / anchors,
@@ -208,8 +241,7 @@ def kp_import_spec(spec_path: str, dry_run: bool = False) -> dict[str, Any]:
     return import_spec(spec_path, dry_run=dry_run)
 
 
-@mcp.tool(annotations=RO)
-@_logged
+@tool(RO, Permission.REVEAL)
 def kp_locate(paths: list[str], recursive: bool = False, min_len: int = 8,
               only_problems: bool = False) -> dict[str, Any]:
     """Is a file's content already in the vault, and where? For each file (or
@@ -228,7 +260,7 @@ def main() -> None:
     configure(config)
     logger.info("service_started", extra=details(log_level=config.log_level))
     try:
-        mcp.run()
+        create_server(config).run()
     except Exception:
         logger.error("service_failed", exc_info=True)
         raise

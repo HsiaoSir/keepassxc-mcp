@@ -1,5 +1,4 @@
 import datetime as dt
-import fcntl
 import json
 import logging
 import os
@@ -9,9 +8,8 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any
 
 from kpx_mcp.config import Config
 from kpx_mcp.errors import describe_error
@@ -46,41 +44,37 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False)
 
 
-class OperationLogHandler(TimedRotatingFileHandler):
+def daily_log_file(base: Path, day: dt.date) -> Path:
+    return base.with_name(f"{base.name}.{day.isoformat()}")
+
+
+class OperationLogHandler(logging.Handler):
     def __init__(self, path: Path, retention_days: int) -> None:
+        super().__init__()
+        self.path = path
         self.retention_days = retention_days
-        super().__init__(path, when="midnight", encoding="utf-8")
+        self.cleaned_on: dt.date | None = None
+        self._append("")
 
-    def _open(self) -> TextIO:
-        return open(self.baseFilename, self.mode, encoding=self.encoding,
-                    opener=lambda path, flags: os.open(path, flags, 0o600))
-
-    def doRollover(self) -> None:
-        directory = os.open(Path(self.baseFilename).parent, os.O_RDONLY)
+    def emit(self, record: logging.LogRecord) -> None:
         try:
-            fcntl.flock(directory, fcntl.LOCK_EX)
-            if self._rotated_by_another_process():
-                self.stream.close()
-                self.stream = self._open()
-                self.rolloverAt = self.computeRollover(int(time.time()))
-            else:
-                super().doRollover()
-            self._delete_expired()
-        finally:
-            os.close(directory)
+            self._append(self.format(record) + "\n")
+        except Exception:
+            self.handleError(record)
 
-    def _rotated_by_another_process(self) -> bool:
-        try:
-            current = os.stat(self.baseFilename)
-        except FileNotFoundError:
-            return True
-        return not os.path.samestat(current, os.fstat(self.stream.fileno()))
+    def _append(self, text: str) -> None:
+        today = dt.date.today()
+        with open(daily_log_file(self.path, today), "a", encoding="utf-8", newline="\n",
+                  opener=lambda path, flags: os.open(path, flags, 0o600)) as file:
+            file.write(text)
+        if self.cleaned_on != today:
+            self._delete_expired(today)
+            self.cleaned_on = today
 
-    def _delete_expired(self) -> None:
-        oldest = (dt.date.today() - dt.timedelta(days=self.retention_days)).isoformat()
-        current = Path(self.baseFilename)
-        for path in current.parent.glob(f"{current.name}.????-??-??"):
-            if path.name.removeprefix(f"{current.name}.") < oldest:
+    def _delete_expired(self, today: dt.date) -> None:
+        oldest = daily_log_file(self.path, today - dt.timedelta(days=self.retention_days))
+        for path in self.path.parent.glob(f"{self.path.name}.????-??-??"):
+            if path.name < oldest.name:
                 path.unlink(missing_ok=True)
 
 
@@ -102,7 +96,8 @@ def configure(config: Config) -> None:
     logger.debug("config_loaded", extra=details(
         keyfile=str(config.keyfile) if config.keyfile else None, password_set=config.password is not None,
         backup_dir=str(config.backup_dir), log_level=config.log_level,
-        log_retention_days=config.log_retention_days))
+        log_retention_days=config.log_retention_days, mcp_write=config.mcp_write,
+        mcp_reveal=config.mcp_reveal, mcp_groups=config.mcp_groups))
 
 
 def new_request_id() -> str:

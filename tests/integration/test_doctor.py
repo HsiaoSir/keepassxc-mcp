@@ -1,6 +1,8 @@
 import json
 import os
 
+from support import posix_only
+
 from kpx_mcp import cli
 
 
@@ -14,8 +16,11 @@ def test_healthy_vault(vault_env, capsys, monkeypatch):
     monkeypatch.setenv("SSH_AUTH_SOCK", "/tmp/agent")
     report, checks = run_doctor(capsys)
     assert report["ok"] and checks["vault"]["detail"].startswith("KDBX 4.0")
+    assert checks["mcp_access"]["detail"] == "read-only, values hidden, groups: all"
+    assert checks["password"]["detail"] == "not set"
 
 
+@posix_only
 def test_problems_are_reported_without_creating_a_vault(vault_env, capsys, monkeypatch):
     os.chmod(os.environ["KPX_KEYFILE"], 0o644)
     monkeypatch.setenv("KPX_DB", str(vault_env / "missing.kdbx"))

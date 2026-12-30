@@ -1,4 +1,5 @@
-# 教訓
+# Lessons
 
-- macOS 的 socket 路徑上限 104 字元：測試 ssh-agent 時 socket 放 `/tmp`，不放 pytest 的 `tmp_path`。
-- askpass 腳本直接呼叫 `kpx secret` 會讓每次登入都重開 vault：多台主機一律用 `kpx run --askpass`。
+- A socket path on macOS is limited to 104 characters: tests put the ssh-agent socket in `/tmp`, not in pytest's `tmp_path`.
+- An askpass script that calls `kpx secret` unlocks the database for every login: use `kpx run --askpass` for several hosts.
+- Test names can carry meaning: the search ranking test needs a site name that also occurs inside another word.

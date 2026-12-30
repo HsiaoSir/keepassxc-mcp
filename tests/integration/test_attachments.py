@@ -1,5 +1,5 @@
 import pytest
-from support import mode
+from support import is_private
 
 from kpx_mcp.editing.attachments import attachment_export, attachment_import
 from kpx_mcp.editing.entries import add_entry, delete
@@ -21,7 +21,7 @@ def test_attachments(vault_env, tmp_path):
     out.mkdir()
     r = attachment_export("A/e", str(out))
     assert (out / "cert.pem").read_bytes() == src.read_bytes()
-    assert mode(out / "cert.pem") == 0o600
+    assert is_private(out / "cert.pem")
     with pytest.raises(KpxError):
         attachment_export("A/e", str(out))
     assert get_entry("A/e")["attachments"] == [{"name": "cert.pem", "size": src.stat().st_size}]

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pyotp
 import pytest
-from support import SECRET, log_text, mode
+from support import SECRET, is_private, log_text
 
 from kpx_mcp.editing.entries import add_entry, delete, set_entry
 from kpx_mcp.errors import KpxError
@@ -59,7 +59,7 @@ def test_bulk_set_backs_up(vault_env):
     add_entry("B/one", password="x" * 10)
     add_entry("B/two", password="y" * 10)
     r = set_entry(["B/one", "B/two"], add_tags=["bulk"])
-    assert r["backup"] and Path(r["backup"]).exists() and mode(r["backup"]) == 0o600
+    assert r["backup"] and Path(r["backup"]).exists() and is_private(r["backup"])
     assert search(tag="bulk")["count"] == 2
     with pytest.raises(KpxError):
         set_entry(["B/one", "B/nope"], add_tags=["half"])

@@ -5,7 +5,7 @@ from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 
 from kpx_mcp.entries.fields import BROKEN_REFERENCE, attribute_names, field_references
-from kpx_mcp.entries.recycle_bin import without_recycled
+from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import REF_RE, entry_path
 from kpx_mcp.lookup.hosts import NON_HOST_GROUPS
 from kpx_mcp.storage.vault import vault
@@ -18,7 +18,7 @@ def lint(expiring_days: int = 30) -> dict:
 
 def duplicate_secrets(kp: PyKeePass) -> list[list[str]]:
     paths_by_digest: dict[str, list[str]] = {}
-    for e in without_recycled(kp, kp.entries):
+    for e in visible_entries(kp, kp.entries):
         path = entry_path(e)
         for secret in _stored_secrets(e):
             paths = paths_by_digest.setdefault(hashlib.sha256(secret.encode()).hexdigest(), [])
@@ -48,7 +48,7 @@ def lint_vault(kp: PyKeePass, expiring_days: int) -> dict:
     report: dict[str, list] = {"broken_refs": [], "duplicate_secrets": duplicate_secrets(kp),
                                "missing_notes": [], "missing_tags": [], "site_login_without_url": [],
                                "expired": [], "expiring": []}
-    for e in without_recycled(kp, kp.entries):
+    for e in visible_entries(kp, kp.entries):
         path = entry_path(e)
         report["broken_refs"] += [f"{path}#{field}" for field, target in field_references(e).items()
                                   if target == BROKEN_REFERENCE]

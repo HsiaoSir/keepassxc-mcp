@@ -15,7 +15,7 @@ ALLOWED = {
     "log": {"config", "errors"},
     "entries": {"errors"},
     "integrations": {"errors", "log"},
-    "storage": FOUNDATION | {"entries"},
+    "storage": FOUNDATION | {"entries", "integrations"},
     "lookup": SHARED,
     "editing": SHARED,
     "importing": SHARED | {"editing", "lookup"},
@@ -45,7 +45,7 @@ def imported_components(source: str) -> set[str]:
                          ids=lambda p: str(p.relative_to(PACKAGE)))
 def test_dependency_direction(path):
     own = component(path)
-    forbidden = imported_components(path.read_text()) - ALLOWED[own] - {own}
+    forbidden = imported_components(path.read_text(encoding="utf-8")) - ALLOWED[own] - {own}
     assert not forbidden, f"{own} must not import {sorted(forbidden)}"
 
 

@@ -4,7 +4,7 @@ from pykeepass.entry import Entry
 
 from kpx_mcp.entries.description import summary
 from kpx_mcp.entries.fields import attribute_names, public_attribute_values
-from kpx_mcp.entries.recycle_bin import without_recycled
+from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import entry_path, find_group
 from kpx_mcp.errors import KpxError
 from kpx_mcp.storage.vault import vault
@@ -17,7 +17,7 @@ def search(query: str = "", group: str | None = None, tag: str | None = None,
         root = find_group(kp, group) if group else None
         entries = kp.find_entries(group=root) if root else kp.entries
         exact, word_starts, partial = [], [], []
-        for e in without_recycled(kp, entries):
+        for e in visible_entries(kp, entries):
             if tag and tag.lower() not in [t.lower() for t in e.tags]:
                 continue
             texts = _searchable_texts(e)

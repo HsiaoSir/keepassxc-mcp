@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from support import SECRET, log_text, mode
+from support import SECRET, is_private, log_text, posix_only
 
 from kpx_mcp import cli
 from kpx_mcp.editing.entries import add_entry
@@ -22,12 +22,13 @@ def test_render_env(vault_env, tmp_path):
     r = render_env(str(out), template_path=str(tpl))
     assert r["count"] == 3 and SECRET not in json.dumps(r)
     assert out.read_text() == f"DB_USER=app\nDB_PASS={SECRET}\nDB_HOST=db.local\nPLAIN=1\n"
-    assert mode(out) == 0o600
+    assert is_private(out)
     with pytest.raises(KpxError):
         render_env(str(out), template="X=kp://App/missing")
     assert SECRET not in log_text(vault_env)
 
 
+@posix_only
 def test_run_with_secrets(vault_env, tmp_path):
     add_entry("Svc/db", username="u", password=SECRET, attributes={"API_KEY": "k" * 20})
     out = tmp_path / "out.txt"
@@ -49,3 +50,11 @@ def test_run_with_secrets(vault_env, tmp_path):
         run_with_secrets(["true"], env={"BAD-NAME": "kp://{Svc/db}"})
     with pytest.raises(KpxError):
         run_with_secrets([])
+
+
+def test_run_passes_values_in_the_environment(vault_env, tmp_path):
+    add_entry("Svc/api", password=SECRET)
+    out = tmp_path / "out.txt"
+    script = 'import os,sys;open(sys.argv[1],"w").write(os.environ["API"])'
+    assert run_with_secrets([sys.executable, "-c", script, str(out)], env={"API": "kp://{Svc/api}"}) == 0
+    assert out.read_text(encoding="utf-8") == SECRET

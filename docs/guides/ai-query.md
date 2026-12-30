@@ -1,23 +1,25 @@
-# AI 查詢模式
+# Queries by AI agents
 
-每次呼叫都要重新解開密碼庫，所以步驟越少越快。
+Every call unlocks the database again, so fewer steps are faster.
 
-| 已知 | 第一步 | 接著 |
+| Known | First step | Then |
 |---|---|---|
-| IP、主機名、SSH alias | `kp_host` | 用登入的 `ref` |
-| 幾個關鍵字 | `kp_search`，多個詞以空白分隔 | 用條目的 `ref` |
-| 確切路徑 | 直接用 `kp://{Group/Title}` | |
+| IP, host name, SSH alias | `kp_host` | Use the `ref` of the login |
+| Some keywords | `kp_search`, words separated by spaces | Use the `ref` of the entry |
+| Exact path | Use `kp://{Group/Title}` directly | |
 
-## 取用
+## Using a value
 
-| 目的 | 做法 |
+| Purpose | Way |
 |---|---|
-| 執行指令、連多台主機 | `kpx run`，值不進對話 |
-| 產生設定檔 | `kp_render_env` |
-| 載入 SSH 金鑰 | `kp_ssh_add` |
-| 必須看到值 | `kp_get_secret`，最後才用 |
+| Run a command, reach many hosts | `kpx run`: the value never enters the chat |
+| Produce a config file | `kp_render_env` |
+| Load an SSH key | `kp_ssh_add` |
+| The value itself must be seen | `kp_get_secret`, as a last resort |
 
-## 規則
-- 搜尋依整句符合、各詞在字首、各詞在任意位置的順序排列；`total` 大於 `count` 時縮小條件
-- `ambiguous: true` 表示同一個 IP 在多個站點，先指定 `site`，不要猜
-- `ref` 可直接交給任何工具，換欄位時接 `#欄位名`
+The `kp_` tools in this table need `KPX_MCP_REVEAL=1`.
+
+## Rules
+- Results are ordered: whole phrase, then words at the start of a word, then words anywhere. When `total` is larger than `count`, narrow the query.
+- `ambiguous: true` means the same address exists at several sites. Pass `site`, do not guess.
+- A `ref` works in every tool. Append `#field` for another field.

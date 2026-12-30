@@ -22,6 +22,8 @@ def run_with_secrets(command: list[str], env: dict[str, str] | None = None,
                      askpass: str | None = None) -> int:
     if not command:
         raise KpxError("no command given")
+    if askpass and os.name == "nt":
+        raise KpxError("--askpass is not supported on Windows")
     env = env or {}
     for name in env:
         if not _ENV_NAME_RE.match(name):
@@ -42,7 +44,7 @@ def run_with_secrets(command: list[str], env: dict[str, str] | None = None,
     with tempfile.TemporaryDirectory(prefix="kpx-askpass-") if askpass else nullcontext() as directory:
         if directory:
             helper = Path(directory) / "askpass"
-            helper.write_text(_ASKPASS_SCRIPT)
+            helper.write_text(_ASKPASS_SCRIPT, encoding="utf-8")
             helper.chmod(0o700)
             child.update(SSH_ASKPASS=str(helper), SSH_ASKPASS_REQUIRE="force",
                          SUDO_ASKPASS=str(helper))

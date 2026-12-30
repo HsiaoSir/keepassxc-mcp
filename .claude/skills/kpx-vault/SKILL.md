@@ -1,6 +1,6 @@
 ---
 name: kpx-vault
-description: Get passwords, keys, SNMP communities or API keys from the KeePassXC vault (~/Vaults/ai.kdbx) for ssh, Ansible, scripts or .env files, or check a folder for secrets not yet in the vault. Use before reading any credential from Markdown or a file.
+description: Get passwords, keys, SNMP communities or API keys from the KeePassXC vault for ssh, Ansible, scripts or .env files, or check a folder for secrets not yet in the vault. Use before reading any credential from Markdown or a file.
 ---
 
 # kpx vault

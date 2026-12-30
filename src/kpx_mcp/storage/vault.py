@@ -8,53 +8,78 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from pykeepass import PyKeePass, create_database
+from pykeepass.exceptions import CredentialsError
 
 from kpx_mcp.config import Config, load_config
 from kpx_mcp.errors import KpxError
+from kpx_mcp.integrations.keychain import read_password
 from kpx_mcp.log import details, elapsed_ms
+from kpx_mcp.storage.files import make_private_directory, write_private
 
 logger = logging.getLogger(__name__)
 
 
-def init_vault(c: Config | None = None) -> dict:
+def init_vault(c: Config | None = None, password: str | None = None) -> dict:
     c = c or load_config()
+    password = password or c.password
     created = []
     if c.db.exists():
         if c.keyfile and not c.keyfile.exists():
             raise KpxError(f"database {c.db} exists but key file {c.keyfile} is missing")
-        return {"db": str(c.db), "keyfile": str(c.keyfile), "created": []}
-    c.db.parent.mkdir(parents=True, exist_ok=True)
-    os.chmod(c.db.parent, 0o700)
-    if c.keyfile:
-        c.keyfile.parent.mkdir(parents=True, exist_ok=True)
-        os.chmod(c.keyfile.parent, 0o700)
-        if not c.keyfile.exists():
-            fd = os.open(c.keyfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
-            with os.fdopen(fd, "wb") as f:
-                f.write(secrets.token_bytes(128))
-            created.append(str(c.keyfile))
-    if not c.keyfile and not c.password:
-        raise KpxError("need a key file or KPX_PASSWORD to create a database")
-
-    create_database(str(c.db), password=c.password,
-                    keyfile=str(c.keyfile) if c.keyfile else None)
+        return {"db": str(c.db), "keyfile": str(c.keyfile) if c.keyfile else None, "created": []}
+    keyfile = c.keyfile or (None if password else c.new_keyfile)
+    if not keyfile and not password:
+        raise KpxError("need a key file or a master password to create a database")
+    make_private_directory(c.db.parent)
+    if keyfile and not keyfile.exists():
+        make_private_directory(keyfile.parent)
+        write_private(keyfile, secrets.token_bytes(128), overwrite=False)
+        os.chmod(keyfile, 0o400)
+        created.append(str(keyfile))
+    create_database(str(c.db), password=password, keyfile=str(keyfile) if keyfile else None)
     os.chmod(c.db, 0o600)
     created.append(str(c.db))
     logger.info("init", extra=details(target=str(c.db)))
-    return {"db": str(c.db), "keyfile": str(c.keyfile) if c.keyfile else None, "created": created}
+    return {"db": str(c.db), "keyfile": str(keyfile) if keyfile else None, "created": created}
 
 
 def open_vault(c: Config) -> PyKeePass:
-    if not c.db.exists():
-        init_vault(c)
+    _require_database(c)
+    if c.password or c.keyfile:
+        try:
+            return _unlock(c, c.password)
+        except CredentialsError:
+            if c.password:
+                raise _wrong_credentials(c) from None
+    password = read_password(c.db)
+    if not password:
+        raise _wrong_credentials(c) if c.keyfile else KpxError(
+            f"no master password or key file for {c.db}; run kpx login or set KPX_KEYFILE")
+    try:
+        return _unlock(c, password)
+    except CredentialsError:
+        raise _wrong_credentials(c) from None
+
+
+def _unlock(c: Config, password: str | None) -> PyKeePass:
     started = time.perf_counter()
     try:
-        kp = PyKeePass(str(c.db), password=c.password,
-                       keyfile=str(c.keyfile) if c.keyfile else None)
+        kp = PyKeePass(str(c.db), password=password, keyfile=str(c.keyfile) if c.keyfile else None)
+    except (CredentialsError, FileNotFoundError):
+        raise
     except Exception as e:
         raise KpxError(f"cannot open {c.db}: {type(e).__name__}") from e
     logger.debug("vault_opened", extra=details(duration_ms=elapsed_ms(started)))
     return kp
+
+
+def _require_database(c: Config) -> None:
+    if not c.db.is_file():
+        raise KpxError(f"no database at {c.db}; check KPX_DB, or run kpx init to create one")
+
+
+def _wrong_credentials(c: Config) -> KpxError:
+    return KpxError(f"wrong master password or key file for {c.db}; run kpx login or check KPX_KEYFILE")
 
 
 @contextmanager
@@ -83,8 +108,8 @@ def purge_unused_binaries(kp: PyKeePass) -> int:
 
 
 def backup(c: Config, reason: str) -> str:
-    c.backup_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(c.backup_dir, 0o700)
+    _require_database(c)
+    make_private_directory(c.backup_dir)
     ts = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     dest = c.backup_dir / f"{c.db.stem}-{ts}-{reason}.kdbx"
     shutil.copy2(c.db, dest)

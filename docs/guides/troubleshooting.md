@@ -1,12 +1,21 @@
-# 除錯
+# Troubleshooting
 
-1. `kpx doctor`：檢查設定、檔案權限、密碼庫、備份、日誌與 ssh-agent，不顯示祕密，也不會建立密碼庫。`ok` 為 `false` 時看各項的 `detail`。
-2. 錯誤回應都有 `request_id`，用它查日誌：
+1. Run `kpx doctor`. It checks settings, file permissions, the database, backups and the log, shows no secrets and creates no database. When `ok` is `false`, read the `detail` of the failed check.
+2. Every error carries a `request_id`. Look it up in the log:
 
    ```sh
    grep <request_id> ~/.local/state/kpx/operations.log*
    ```
 
-3. 需要更多細節時設 `KPX_LOG_LEVEL=DEBUG` 重做一次，會多記設定載入結果、開庫與 `ssh-add` 的耗時。
+3. For more detail, repeat with `KPX_LOG_LEVEL=DEBUG`. It adds the loaded settings and the time taken to unlock the database and run `ssh-add`.
 
-開發時以 `make check` 跑 Lint、單元與整合測試，全部使用臨時密碼庫。
+| Message | Fix |
+|---|---|
+| `no database at …` | Correct `KPX_DB`, or create one with `kpx init` |
+| `no master password or key file …` | `kpx login`, or set `KPX_KEYFILE` |
+| `wrong master password or key file …` | `kpx login` again; check `KPX_KEYFILE`. If the database uses no key file, set it empty |
+| `system keychain is not available …` | Common on servers without a desktop: set `KPX_PASSWORD` |
+| `vault is KDBX 3 …` | In KeePassXC, save the database as KDBX 4 |
+| An MCP tool is missing | It is not allowed, see [Settings](commands.md#settings) |
+
+An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server.

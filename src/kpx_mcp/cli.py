@@ -1,4 +1,6 @@
 import argparse
+import getpass
+import io
 import json
 import sys
 from dataclasses import dataclass
@@ -19,6 +21,7 @@ from kpx_mcp.lookup.hosts import host
 from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
 from kpx_mcp.lookup.search import search
+from kpx_mcp.storage.credentials import init_with_password, login, logout
 from kpx_mcp.storage.vault import init_vault
 
 
@@ -45,11 +48,28 @@ def _stdin_value(v: str | None) -> str | None:
     return v
 
 
+def _master_password(from_stdin: bool, repeat: bool = False) -> str:
+    if from_stdin:
+        return sys.stdin.readline().rstrip("\r\n")
+    password = getpass.getpass("Master password: ")
+    if repeat and getpass.getpass("Repeat master password: ") != password:
+        raise KpxError("the passwords do not match")
+    return password
+
+
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="kpx", description="KeePassXC vault tool (JSON output)")
     sp = p.add_subparsers(dest="cmd", required=True)
 
-    sp.add_parser("init", help="create vault and key file if missing")
+    s = sp.add_parser("init", help="create a vault, unlocked by a key file or a master password")
+    s.add_argument("--password", action="store_true",
+                   help="ask for a master password and keep it in the system keychain")
+    s.add_argument("--stdin", action="store_true", help="read the master password from stdin")
+
+    s = sp.add_parser("login", help="keep the master password in the system keychain")
+    s.add_argument("--stdin", action="store_true", help="read the master password from stdin")
+
+    sp.add_parser("logout", help="remove the master password from the system keychain")
 
     s = sp.add_parser("search", help="find entries (no secrets)")
     s.add_argument("query", nargs="?", default="")
@@ -157,7 +177,13 @@ def build() -> argparse.ArgumentParser:
 def run(a: argparse.Namespace) -> object:
     c = a.cmd
     if c == "init":
+        if a.password or a.stdin:
+            return init_with_password(_master_password(a.stdin, repeat=True))
         return init_vault()
+    if c == "login":
+        return login(_master_password(a.stdin))
+    if c == "logout":
+        return logout()
     if c == "search":
         return search(a.query, group=a.group, tag=a.tag, regex=a.regex, limit=a.limit)
     if c == "get":
@@ -213,6 +239,9 @@ def run(a: argparse.Namespace) -> object:
 
 def main(argv: list[str] | None = None) -> int:
     a = build().parse_args(argv)
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
     request_id = new_request_id()
     try:
         configure(load_config())

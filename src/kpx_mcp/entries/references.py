@@ -5,6 +5,7 @@ from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 from pykeepass.group import Group
 
+from kpx_mcp.entries.scope import in_scope
 from kpx_mcp.errors import KpxError
 
 KP_URI_RE = re.compile(r"kp://(?:\{[^}]+\}|[^\s\"'#{]+)(?:#[A-Za-z0-9_.\-]+)?")
@@ -54,13 +55,15 @@ def find_entry(kp: PyKeePass, ref: str) -> Entry:
     else:
         parts = loc.split("/")
         e = kp.find_entries(path=parts) if parts and parts[-1] else None
-    if e is None:
+    if e is None or not in_scope(group_path(e.group)):
         raise KpxError(f"entry not found: {loc}")
     return e
 
 
 def find_group(kp: PyKeePass, path: str, create: bool = False) -> Group:
     parts = [p for p in path.strip("/").split("/") if p]
+    if not in_scope("/".join(parts)):
+        raise KpxError(f"group not found: {path}")
     g = kp.root_group
     for p in parts:
         nxt = next((s for s in g.subgroups if s.name == p), None)

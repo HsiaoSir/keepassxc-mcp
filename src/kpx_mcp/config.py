@@ -6,32 +6,43 @@ from typing import Self
 from kpx_mcp.errors import KpxError
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARN", "ERROR")
+SWITCH = {"1": True, "true": True, "0": False, "false": False}
 
 
 @dataclass
 class Config:
     db: Path
     keyfile: Path | None
+    new_keyfile: Path | None
     password: str | None
     backup_dir: Path
     log_file: Path
     log_level: str
     log_retention_days: int
+    mcp_write: bool
+    mcp_reveal: bool
+    mcp_groups: tuple[str, ...]
 
     @classmethod
     def from_env(cls) -> Self:
         home = Path.home()
         db = Path(os.environ.get("KPX_DB", home / "Vaults" / "ai.kdbx")).expanduser()
-        kf = os.environ.get("KPX_KEYFILE", str(home / ".config" / "kpx" / "ai.key"))
+        chosen = os.environ.get("KPX_KEYFILE")
+        default = home / ".config" / "kpx" / "ai.key"
+        new_keyfile = default if chosen is None else Path(chosen).expanduser() if chosen else None
         state = Path(os.environ.get("KPX_STATE_DIR", home / ".local" / "state" / "kpx")).expanduser()
         return cls(
             db=db,
-            keyfile=Path(kf).expanduser() if kf else None,
+            keyfile=new_keyfile if chosen or (new_keyfile and new_keyfile.exists()) else None,
+            new_keyfile=new_keyfile,
             password=os.environ.get("KPX_PASSWORD") or None,
             backup_dir=Path(os.environ.get("KPX_BACKUP_DIR", db.parent / "backups")).expanduser(),
             log_file=Path(os.environ.get("KPX_LOG", state / "operations.log")).expanduser(),
             log_level=_log_level(os.environ.get("KPX_LOG_LEVEL", "INFO")),
             log_retention_days=_positive_int("KPX_LOG_RETENTION_DAYS", "365"),
+            mcp_write=_switch("KPX_MCP_WRITE"),
+            mcp_reveal=_switch("KPX_MCP_REVEAL"),
+            mcp_groups=_group_paths("KPX_MCP_GROUPS"),
         )
 
 
@@ -47,6 +58,23 @@ def _positive_int(name: str, default: str) -> int:
     if not value.isdecimal() or int(value) < 1:
         raise KpxError(f"{name} must be a positive integer")
     return int(value)
+
+
+def _switch(name: str) -> bool:
+    value = os.environ.get(name, "0").lower()
+    if value not in SWITCH:
+        raise KpxError(f"{name} must be 1 or 0")
+    return SWITCH[value]
+
+
+def _group_paths(name: str) -> tuple[str, ...]:
+    value = os.environ.get(name)
+    if value is None:
+        return ()
+    groups = tuple(path for item in value.split(",") if (path := item.strip().strip("/")))
+    if not groups:
+        raise KpxError(f"{name} is set but names no group")
+    return groups
 
 
 def load_config() -> Config:

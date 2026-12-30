@@ -9,7 +9,7 @@ import pytest
 
 from kpx_mcp.config import Config, load_config
 from kpx_mcp.errors import KpxError
-from kpx_mcp.log import OperationLogHandler, configure, details, request
+from kpx_mcp.log import OperationLogHandler, configure, daily_log_file, details, request
 
 logger = logging.getLogger("kpx_mcp.test")
 
@@ -20,8 +20,12 @@ def config(tmp_path):
                    log_level="INFO", log_retention_days=365)
 
 
+def current(config):
+    return daily_log_file(config.log_file, dt.date.today())
+
+
 def entries(config):
-    return [json.loads(line) for line in config.log_file.read_text().splitlines()]
+    return [json.loads(line) for line in current(config).read_text(encoding="utf-8").splitlines()]
 
 
 def test_entry_carries_request_context(config):
@@ -33,7 +37,7 @@ def test_entry_carries_request_context(config):
     assert read["request_id"] == done["request_id"] == "abc123" and read["via"] == "mcp"
     assert dt.datetime.fromisoformat(read["ts"]).tzinfo
     assert done["op"] == "request_done" and done["duration_ms"] >= 0
-    assert stat.S_IMODE(os.stat(config.log_file).st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE(current(config).stat().st_mode) == 0o600
 
 
 def test_failure_is_logged_once_with_stack(config):
@@ -49,7 +53,7 @@ def test_unexpected_error_text_is_never_logged(config):
     configure(config)
     with pytest.raises(ValueError), request("cli", "get", "r1"):
         raise ValueError("hunter2-secret")
-    assert "hunter2" not in config.log_file.read_text()
+    assert "hunter2" not in current(config).read_text(encoding="utf-8")
 
 
 def test_level_is_configurable(config, monkeypatch):
@@ -61,31 +65,20 @@ def test_level_is_configurable(config, monkeypatch):
         load_config()
 
 
-def yesterday_log(config):
-    config.log_file.write_text("old\n")
-    yesterday = dt.datetime.now() - dt.timedelta(days=1)
-    os.utime(config.log_file, (yesterday.timestamp(), yesterday.timestamp()))
-    return config.log_file.with_name(f"operations.log.{yesterday:%Y-%m-%d}")
-
-
-def test_daily_rotation_deletes_only_expired_files(config):
-    rotated = yesterday_log(config)
+def test_each_day_has_its_own_file_and_expired_ones_are_deleted(config):
     today = dt.date.today()
-    expired = config.log_file.with_name(f"operations.log.{today - dt.timedelta(days=366)}")
-    kept = config.log_file.with_name(f"operations.log.{today - dt.timedelta(days=365)}")
-    expired.write_text("x")
-    kept.write_text("x")
+    expired, kept = (daily_log_file(config.log_file, today - dt.timedelta(days=days)) for days in (366, 365))
+    unrelated = config.log_file.with_name("operations.log.bak")
+    for path in (expired, kept, unrelated):
+        path.write_text("x", encoding="utf-8")
     configure(config)
     logger.info("new")
-    assert rotated.read_text() == "old\n" and [e["op"] for e in entries(config)] == ["new"]
-    assert kept.exists() and not expired.exists()
+    assert [e["op"] for e in entries(config)] == ["new"]
+    assert kept.exists() and unrelated.exists() and not expired.exists()
 
 
-def test_rotation_by_another_process_is_followed(config):
-    rotated = yesterday_log(config)
+def test_processes_share_one_file(config):
     first, second = (OperationLogHandler(config.log_file, 365) for _ in range(2))
-    for handler, text in ((first, "first"), (second, "second")):
+    for handler, text in ((first, "one"), (second, "two"), (first, "three")):
         handler.emit(logging.LogRecord("kpx_mcp", logging.INFO, "", 0, text, None, None))
-        handler.close()
-    assert rotated.read_text() == "old\n"
-    assert config.log_file.read_text() == "first\nsecond\n"
+    assert current(config).read_text(encoding="utf-8") == "one\ntwo\nthree\n"

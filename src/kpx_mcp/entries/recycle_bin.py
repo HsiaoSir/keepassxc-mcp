@@ -4,6 +4,9 @@ from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 from pykeepass.group import Group
 
+from kpx_mcp.entries.references import group_path
+from kpx_mcp.entries.scope import in_scope
+
 
 def recycle_bin(kp: PyKeePass) -> Group | None:
     identifier = kp.tree.find("Meta/RecycleBinUUID")
@@ -21,6 +24,7 @@ def in_group(e: Entry, g: Group) -> bool:
     return False
 
 
-def without_recycled(kp: PyKeePass, entries: Iterable[Entry]) -> Iterator[Entry]:
+def visible_entries(kp: PyKeePass, entries: Iterable[Entry]) -> Iterator[Entry]:
     discarded = recycle_bin(kp)
-    return (e for e in entries if discarded is None or not in_group(e, discarded))
+    return (e for e in entries if in_scope(group_path(e.group))
+            and (discarded is None or not in_group(e, discarded)))

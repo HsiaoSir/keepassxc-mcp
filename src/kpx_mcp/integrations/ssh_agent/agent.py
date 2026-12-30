@@ -14,13 +14,15 @@ _ASKPASS_SCRIPT = '#!/bin/sh\nprintf "%s\\n" "$KPX_SSH_PASSPHRASE"\n'
 
 
 def load_private_key(key: bytes, passphrase: str, lifetime: int, confirm: bool) -> str:
+    if os.name == "nt":
+        raise KpxError("loading SSH keys is not supported on Windows")
     if not os.environ.get("SSH_AUTH_SOCK"):
         raise KpxError("SSH_AUTH_SOCK is not set; no ssh-agent to load into")
     command = ["ssh-add", "-t", str(lifetime), *(["-c"] if confirm else []), "-"]
     started = time.perf_counter()
     with tempfile.TemporaryDirectory() as directory:
         askpass = Path(directory) / "askpass.sh"
-        askpass.write_text(_ASKPASS_SCRIPT)
+        askpass.write_text(_ASKPASS_SCRIPT, encoding="utf-8")
         askpass.chmod(0o700)
         env = dict(os.environ, SSH_ASKPASS=str(askpass), SSH_ASKPASS_REQUIRE="force",
                    DISPLAY=os.environ.get("DISPLAY", ":0"), KPX_SSH_PASSPHRASE=passphrase)

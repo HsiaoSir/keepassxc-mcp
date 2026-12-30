@@ -42,7 +42,7 @@ def test_locate_yaml_and_placeholders(vault_env, tmp_path):
     y = tmp_path / "c.yaml"
     y.write_text("ad:\n  password: &ad_pass Ad-Pass-2026!\n  other: *ad_pass\n"
                  "x: { password: *ad_pass }\nANTHROPIC_API_KEY=sk-ant-...\nKeywords: foo bar baz\n"
-                 "MAX_TOKENS=1024000\nDOC=kp://{<站>/<主機>}\n")
+                 "MAX_TOKENS=1024000\nDOC=kp://{<站>/<主機>}\n", encoding="utf-8")
     r = locate([str(y)])["results"][0]
     assert r["status"] == "vaulted" and r["found"][0]["vault"] == ["Shared/AD#password"]
     assert "unvaulted_keys" not in r and "refs" not in r
@@ -66,6 +66,6 @@ def test_locate_secret_files_and_code(vault_env, tmp_path):
 def test_locate_ignores_templates_and_expressions(vault_env, tmp_path):
     f = tmp_path / "k.conf"
     f.write_text('"password": "__KEA_DB_PASSWORD__",\nPASS="$(cat /run/x)"\nsecret: 請輸入密碼的提示文字\n'
-                 'TOKEN=@@TOKEN@@\nDB_PASSWORD=Real-Looking-123\n')
+                 'TOKEN=@@TOKEN@@\nDB_PASSWORD=Real-Looking-123\n', encoding="utf-8")
     r = locate([str(f)])["results"][0]
     assert r["unvaulted_keys"] == [{"line": 5, "key": "DB_PASSWORD"}]

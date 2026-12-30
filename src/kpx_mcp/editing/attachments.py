@@ -6,7 +6,7 @@ from kpx_mcp.entries.attachments import pick_attachment
 from kpx_mcp.entries.references import entry_path, find_entry
 from kpx_mcp.errors import KpxError
 from kpx_mcp.log import details
-from kpx_mcp.storage.files import write_private
+from kpx_mcp.storage.files import PRIVATE_MODE, write_private
 from kpx_mcp.storage.vault import vault
 
 logger = logging.getLogger(__name__)
@@ -47,4 +47,4 @@ def attachment_export(ref: str, dest_path: str, name: str | None = None,
         dest = dest / fname
     write_private(dest, data, overwrite)
     logger.info("attachment_export", extra=details(target=path, name=fname, dest=str(dest)))
-    return {"path": path, "attachment": fname, "written": str(dest), "size": len(data), "mode": "600"}
+    return {"path": path, "attachment": fname, "written": str(dest), "size": len(data), "mode": PRIVATE_MODE}

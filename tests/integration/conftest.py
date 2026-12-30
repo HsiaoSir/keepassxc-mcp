@@ -1,7 +1,10 @@
+import os
 import shutil
 
+import keyring
 import pytest
 from pykeepass import PyKeePass
+from support import MemoryKeyring
 
 from kpx_mcp.config import load_config
 from kpx_mcp.log import configure
@@ -12,8 +15,9 @@ def use_vault(monkeypatch, directory):
     monkeypatch.setenv("KPX_DB", str(directory / "v" / "test.kdbx"))
     monkeypatch.setenv("KPX_KEYFILE", str(directory / "k" / "test.key"))
     monkeypatch.setenv("KPX_STATE_DIR", str(directory / "state"))
-    for name in ("KPX_PASSWORD", "KPX_BACKUP_DIR", "KPX_LOG", "KPX_LOG_LEVEL", "KPX_LOG_RETENTION_DAYS"):
-        monkeypatch.delenv(name, raising=False)
+    for name in set(os.environ) - {"KPX_DB", "KPX_KEYFILE", "KPX_STATE_DIR"}:
+        if name.startswith("KPX_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(scope="session")
@@ -29,6 +33,14 @@ def cheap_vault(tmp_path_factory):
     kp.save()
     c.db.chmod(0o600)
     return directory
+
+
+@pytest.fixture(autouse=True)
+def keychain():
+    previous = keyring.get_keyring()
+    keyring.set_keyring(MemoryKeyring())
+    yield keyring.get_keyring()
+    keyring.set_keyring(previous)
 
 
 @pytest.fixture(autouse=True)
