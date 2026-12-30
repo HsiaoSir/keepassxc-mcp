@@ -17,7 +17,7 @@ Every call unlocks the database again, so fewer steps are faster.
 | Load an SSH key | `kp_ssh_add` |
 | The value itself must be seen | `kp_get_secret`, as a last resort |
 
-The `kp_` tools in this table need `KPX_MCP_REVEAL=1`.
+The `kp_` tools in this table need `KPX_MCP_REVEAL=1`. `kp_render_env` also needs `KPX_MCP_FILES=1` and an absolute path in a directory of `KPX_MCP_FILE_DIRS`, and `format` for a file that a shell or a dotenv library reads.
 
 ## Rules
 - Results are ordered: whole phrase, then words at the start of a word, then words anywhere. When `total` is larger than `count`, narrow the query.

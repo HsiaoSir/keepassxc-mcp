@@ -6,24 +6,24 @@ The `kpx` CLI and the `kpx-mcp` server share one core and return JSON.
 |---|---|---|
 | `kpx search` | kp_search | Find entries by title, username, URL, notes, path, tag, attribute name or unprotected attribute value |
 | `kpx host` | kp_host | Find a host by IP, name, SSH alias or group; marks addresses used at several sites |
-| `kpx get` | kp_get_entry | One entry without its secrets |
+| `kpx get` | kp_get_entry | One entry; secrets are masked unless revealed with `--reveal` |
 | `kpx lint` | kp_lint | Broken references, repeated secrets, missing notes, tags or URLs, expiry |
 | `kpx add/set/rm` | kp_add, kp_set, kp_delete (write) | Change entries |
-| `kpx attach` | kp_attachment_import (write) | Attach a file |
-| `kpx import` | kp_import_spec (write) | Create or update many entries, see [Bulk import](bulk-import.md) |
+| `kpx attach` | kp_attachment_import (write, files) | Attach a file |
+| `kpx import` | kp_import_spec (write, files) | Create or update many entries, see [Bulk import](bulk-import.md) |
 | `kpx secret` | kp_get_secret (reveal) | One value, with `{REF}` resolved |
 | `kpx totp` | kp_totp (reveal) | Current TOTP code |
-| `kpx export` | kp_attachment_export (reveal) | Save an attachment, mode 600 |
-| `kpx render` | kp_render_env (reveal) | Fill a `kp://` template into a file, mode 600 |
+| `kpx export` | kp_attachment_export (reveal, files) | Save an attachment, mode 600 |
+| `kpx render [--format …]` | kp_render_env (reveal, files) | Fill a `kp://` template into a file, mode 600, see [Rendering files](#rendering-files) |
 | `kpx ssh-add` | kp_ssh_add (reveal) | Hand a private key to `ssh-add` through stdin. Not on Windows |
-| `kpx locate PATH… [-r] [--problems]` | kp_locate (reveal) | Whether values in files are already stored, and where. Returns paths and line numbers only |
+| `kpx locate PATH… [-r] [--problems]` | kp_locate (reveal, files) | Whether values in files are already stored, and where. Returns paths and line numbers only |
 | `kpx run [--env NAME=kp://…] [--askpass kp://…] -- CMD…` | none | Run a command with values in its environment, unlocking once. `--askpass` answers ssh and sudo prompts; not on Windows |
 | `kpx init [--password]` | none | Create a database, unlocked by a new key file or a master password |
 | `kpx login`, `kpx logout` | none | Store or remove the master password in the system keychain |
 | `kpx doctor` | none | Check settings, permissions, database and tools |
 | `kpx gen` | none | Generate a password without storing it |
 
-Tools marked *write* or *reveal* are offered only when `KPX_MCP_WRITE` or `KPX_MCP_REVEAL` is `1`. The CLI is not restricted.
+Tools marked *write*, *reveal* or *files* are offered only when `KPX_MCP_WRITE`, `KPX_MCP_REVEAL` or `KPX_MCP_FILES` is `1`; tools with two marks need both. The CLI is not restricted.
 
 ## References
 
@@ -53,6 +53,22 @@ Without a terminal the values are read from stdin, one per line, always in the o
 
 `--secret-attr` protects the attribute. Changing an attribute keeps its protection; `--protect NAME` and `--unprotect NAME` change it. When an unprotected attribute has a name like `token` or `API_KEY`, the result has `warnings`.
 
+## Rendering files
+
+Prefer `kpx run`: the value never reaches the disk, and nothing has to be quoted. If a program needs a file, choose the format by the program that reads it:
+
+| Format | For | Values |
+|---|---|---|
+| `shell` | Files that sh, dash, bash or zsh load with `source` or `.`. Not fish or csh | All. The value is in single quotes, so nothing in it runs |
+| `dotenv` | python-dotenv, Node.js dotenv (also with dotenv-expand). A shell can load it too | An error for `'`, `\`, `$`, tabs and line breaks, which these readers treat differently |
+| `raw` | Everything else, such as YAML, JSON or INI | Inserted as they are, without any quoting; check that the file stays valid |
+
+`shell` and `dotenv` need every reference in a line of the form `NAME=reference`. Next to the reference only letters, digits and `_@%+=:,./-` may stand, as in `URL=https://user:kp://{Web/API}@host`.
+
+Without `--format` the values are inserted as they are, but a file named `.env`, `*.env` or `.env.*` takes only values made of those harmless characters. Files with other names are not checked, so name the format if a shell will load them.
+
+`docker run --env-file` keeps quotes as part of the value: use `kpx run --env NAME='kp://…' -- docker run -e NAME …` instead.
+
 ## Settings
 
 | Variable | Default |
@@ -62,6 +78,8 @@ Without a terminal the values are read from stdin, one per line, always in the o
 | `KPX_PASSWORD` | Not set; prefer `kpx login` |
 | `KPX_MCP_WRITE` | `0` |
 | `KPX_MCP_REVEAL` | `0` |
+| `KPX_MCP_FILES` | `0`; `1` needs `KPX_MCP_FILE_DIRS` |
+| `KPX_MCP_FILE_DIRS` | None; absolute directories the file tools may use, separated by `:` (`;` on Windows), subdirectories included |
 | `KPX_MCP_GROUPS` | All groups; otherwise paths separated by commas, subgroups included |
 | `KPX_BACKUP_DIR` | `<database folder>/backups` |
 | `KPX_LOCK_TIMEOUT` | `60`; seconds to wait while another `kpx` operation writes |

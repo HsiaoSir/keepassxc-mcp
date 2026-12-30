@@ -1,6 +1,6 @@
 # Bulk import
 
-`kpx import spec.json [--dry-run]`, or `kp_import_spec` over MCP.
+`kpx import spec.json [--dry-run]`, or `kp_import_spec` over MCP, where the spec and every file it names must be in a directory of `KPX_MCP_FILE_DIRS`.
 
 The spec says where each value is in existing files, not the value itself, so the spec holds no secrets.
 

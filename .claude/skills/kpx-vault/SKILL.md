@@ -18,7 +18,8 @@ Values come from the vault at the moment of use. Never print them, put them in a
 |---|---|
 | ssh/sudo over many hosts | `kpx run --askpass 'kp://{Shared/Linux admin}' -- ./loop.sh` (one vault read for the whole loop) |
 | Env vars for a command | `kpx run --env DB_PW='kp://{G/T}' --env KEY='kp://{G/T}#API_KEY' -- cmd` |
-| Config / .env file | `kpx render tpl out` (mode 600; delete after use) |
+| .env file | Prefer `kpx run`. Else `kpx render tpl out --format shell` (for `source`) or `--format dotenv` (for dotenv libraries); mode 600, delete after use |
+| Other config file | `kpx render tpl out --format raw` (no quoting) |
 | Store secrets | `kpx add 'G/T' --password - --otp - --secret-attr API_KEY` (asks, or one per line on stdin; never `--attr` for a secret) |
 | One value in a script | `kpx secret 'kp://{G/T}#FIELD' --raw` |
 | TOTP | `kpx totp '<G/T>'` |

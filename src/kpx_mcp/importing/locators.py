@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from kpx_mcp.errors import KpxError
+from kpx_mcp.storage.file_access import allowed_path
 
 
 def spec_file(spec: dict, loc: dict) -> Path:
@@ -13,7 +14,7 @@ def spec_file(spec: dict, loc: dict) -> Path:
     p = Path(f).expanduser()
     if not p.is_absolute():
         p = Path(spec.get("base", ".")).expanduser() / p
-    return p
+    return allowed_path(p)
 
 
 def resolve_locator(spec: dict, loc: Any, cache: dict[Path, str]) -> str:

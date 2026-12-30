@@ -11,6 +11,7 @@ from kpx_mcp.editing.entries import add_entry, delete, set_entry
 from kpx_mcp.entries.passwords import generate_password
 from kpx_mcp.errors import KpxError, describe_error
 from kpx_mcp.importing.spec import import_spec
+from kpx_mcp.injection.formats import FORMATS
 from kpx_mcp.injection.render import render_env
 from kpx_mcp.injection.run import run_with_secrets
 from kpx_mcp.injection.ssh_key import ssh_add
@@ -166,6 +167,8 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("template", help="template file, or '-' for stdin")
     s.add_argument("output")
     s.add_argument("--no-overwrite", action="store_true")
+    s.add_argument("--format", choices=FORMATS, help="shell: for source; dotenv: for dotenv libraries; "
+                   "raw: as it is (default, but .env files then take only harmless values)")
 
     s = sp.add_parser("host", help="look up a host by name, IP or ssh alias")
     s.add_argument("query")
@@ -236,8 +239,8 @@ def run(a: argparse.Namespace) -> object:
                             lifetime=a.lifetime, confirm=a.confirm)
     if c == "render":
         if a.template == "-":
-            return render_env(a.output, template=sys.stdin.read(), overwrite=not a.no_overwrite)
-        return render_env(a.output, template_path=a.template, overwrite=not a.no_overwrite)
+            return render_env(a.output, template=sys.stdin.read(), overwrite=not a.no_overwrite, format=a.format)
+        return render_env(a.output, template_path=a.template, overwrite=not a.no_overwrite, format=a.format)
     if c == "host":
         return host(a.query, site=a.site)
     if c == "lint":
