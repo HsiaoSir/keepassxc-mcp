@@ -12,6 +12,9 @@
 
 </div>
 
+> [!WARNING]
+> **Do not write to a database from more than one place at a time.** In the current version, writes that overlap can **corrupt the database or lose data**. This includes several MCP clients, parallel tool calls from one agent, the CLI next to the MCP server, and saving in KeePassXC at the same moment. Back up your `.kdbx` file before any write, and let only one program write at a time.
+
 ## Features
 
 - **Safe defaults:** The agent can search, but cannot read passwords or change anything until you allow it
