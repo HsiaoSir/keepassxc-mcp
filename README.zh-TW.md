@@ -31,10 +31,10 @@
 uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp
 ```
 
-**2. 連接密碼庫。** 主密碼只需輸入一次，會存進系統鑰匙圈：
+**2. 選擇密碼庫。** 位置只需設定一次，指令與所有 MCP 工具共用；主密碼也只需輸入一次，會存進系統鑰匙圈：
 
 ```sh
-export KPX_DB="$HOME/Passwords.kdbx"
+kpx config ~/Passwords.kdbx
 kpx login
 kpx doctor
 ```
@@ -42,7 +42,7 @@ kpx doctor
 **3. 連接 AI。** 以 Claude Code 為例：
 
 ```sh
-claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
+claude mcp add -s user keepassxc -- kpx-mcp
 ```
 
 接著就可以問：*「我有哪些 GitHub 帳號？」*
@@ -56,8 +56,7 @@ claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
 {
   "mcpServers": {
     "keepassxc": {
-      "command": "kpx-mcp",
-      "env": { "KPX_DB": "/path/to/Passwords.kdbx" }
+      "command": "kpx-mcp"
     }
   }
 }
@@ -66,11 +65,12 @@ claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
 </details>
 
 <details>
-<summary><b>Windows、金鑰檔與新密碼庫</b></summary>
+<summary><b>金鑰檔、新密碼庫與 Windows</b></summary>
 
-- **Windows PowerShell**：把 `export` 那行改成 `$env:KPX_DB = "$HOME\Passwords.kdbx"`，第 3 步也改用 `$env:KPX_DB`。
-- **金鑰檔**：在終端機與 MCP 設定中，除了 `KPX_DB` 再加上 `KPX_KEYFILE`。
-- **新密碼庫**：把 `kpx login` 換成 `kpx init --password`。
+- **金鑰檔**：`kpx config ~/Passwords.kdbx --keyfile ~/passwords.key`。若密碼庫只用金鑰檔解鎖，不必執行 `kpx login`。
+- **新密碼庫**：用 `kpx init ~/Passwords.kdbx --password` 取代 `kpx config` 與 `kpx login`。
+- **Windows**：在 PowerShell 執行相同的指令。
+- **環境變數**：`KPX_DB` 與 `KPX_KEYFILE` 優先於儲存的設定，見 [Settings](docs/guides/commands.md#settings)。
 
 </details>
 
@@ -114,7 +114,7 @@ kpx lint                                                                # 檢查
 
 [安全說明](docs/SECURITY.md) · [指令與設定](docs/guides/commands.md) · [疑難排解](docs/guides/troubleshooting.md) · [批次匯入](docs/guides/bulk-import.md) · [全部文件](docs/README.md)（皆為英文）
 
-參與開發請執行 `make check`，並先讀[目錄結構](docs/development/structure.md)與[開發總則](AGENTS.md)。
+參與開發請先讀[貢獻指南](docs/CONTRIBUTING.md)（英文）。
 
 ## 授權
 

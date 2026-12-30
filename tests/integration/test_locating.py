@@ -69,3 +69,11 @@ def test_locate_ignores_templates_and_expressions(vault_env, tmp_path):
                  'TOKEN=@@TOKEN@@\nDB_PASSWORD=Real-Looking-123\n', encoding="utf-8")
     r = locate([str(f)])["results"][0]
     assert r["unvaulted_keys"] == [{"line": 5, "key": "DB_PASSWORD"}]
+
+
+def test_example_references_in_documents_are_not_broken(vault_env, tmp_path):
+    guide = tmp_path / "guide.md"
+    guide.write_text("Use kp://{Group/Title}#FIELD, kp://Group/Sub/Title or kp://{<group>/<title>}\n", encoding="utf-8")
+    assert "refs" not in locate(str(guide))["results"][0]
+    guide.write_text("PASSWORD=kp://{Group/Titles}\n", encoding="utf-8")
+    assert locate(str(guide))["results"][0]["status"] == "broken-ref"

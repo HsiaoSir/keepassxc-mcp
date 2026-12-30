@@ -9,7 +9,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from kpx_mcp.config import Config, load_config
+from kpx_mcp.config import Config, load_config, no_database_configured
 from kpx_mcp.editing.attachments import attachment_export, attachment_import
 from kpx_mcp.editing.entries import add_entry, delete, set_entry
 from kpx_mcp.entries.scope import limited_to
@@ -65,7 +65,7 @@ def tool(annotations: ToolAnnotations, *permissions: Permission) -> Callable[...
     return register
 
 
-def create_server(config: Config) -> MCPServer:
+def create_server(config: Config, problem: str | None = None) -> MCPServer:
     granted = set()
     if config.mcp_write:
         granted.add(Permission.WRITE)
@@ -73,15 +73,15 @@ def create_server(config: Config) -> MCPServer:
         granted.add(Permission.REVEAL)
     if config.mcp_files:
         granted.add(Permission.FILES)
-    server = MCPServer("keepassxc", instructions=_instructions(config))
+    server = MCPServer("keepassxc", instructions=_instructions(config, problem))
     for item in TOOLS:
         if item.permissions <= granted:
             server.add_tool(item.function, annotations=item.annotations)
     return server
 
 
-def _instructions(config: Config) -> str:
-    text = (
+def _instructions(config: Config, problem: str | None) -> str:
+    text = (f"NOT READY, every call fails until the user fixes this: {problem}. " if problem else "") + (
         "Local KeePassXC vault. "
         "Pass the returned ref unchanged to refer to an entry; append #FIELD or #{Field name} for a field. "
         "'Group/Sub/Title' and 'kp://{Group/Title}#FIELD' also work, unless several entries share that path. "
@@ -276,11 +276,17 @@ def kp_locate(paths: list[str], recursive: bool = False, min_len: int = 8,
 
 
 def main() -> None:
-    config = load_config()
+    try:
+        config = load_config()
+        problem = None if config.database else no_database_configured()
+    except KpxError as error:
+        config, problem = Config.without_settings(), str(error)
     configure(config)
     logger.info("service_started", extra=details(log_level=config.log_level))
+    if problem:
+        logger.error("not_configured", extra=details(error=problem))
     try:
-        create_server(config).run()
+        create_server(config, problem).run()
     except Exception:
         logger.error("service_failed", exc_info=True)
         raise

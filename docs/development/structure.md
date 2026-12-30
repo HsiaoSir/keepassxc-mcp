@@ -9,11 +9,12 @@ src/kpx_mcp/
   importing/                bulk import from a locator spec
   locating/                 whether file contents are already stored
   injection/                hands values to files, commands and ssh-agent
-  storage/                  opening, locking, safe saving and backing up, credentials, private files, limits for files over MCP
+  storage/                  opening, locking, safe saving and backing up, credentials, private files, saving settings, limits for files over MCP
   integrations/keychain.py  system keychain
   integrations/process.py   environment of child processes
   integrations/ssh_agent/   ssh-add and KeeAgent settings
   entries/                  references, group scope, fields, secret names, TOTP, password generation; works on an open database
+  settings_file.py          reads the settings file
   config.py errors.py log.py
 tests/
   unit/                     no database
@@ -24,6 +25,7 @@ docs/
   SECURITY.md               protection and reporting
   guides/                   queries, commands, layout, import, upgrading, troubleshooting
   development/              structure, tech stack
+  CONTRIBUTING.md           how to contribute
   issues/                   open issues, lessons
   decisions.md              reasons
   roadmap.md                planned work
@@ -33,7 +35,7 @@ docs/
 
 ## Dependency direction
 
-Entry points → features (`lookup`, `editing`, `importing`, `locating`, `injection`) → `storage` → `integrations`, `entries` → `config`, `errors`, `log`
+Entry points → features (`lookup`, `editing`, `importing`, `locating`, `injection`) → `storage` → `integrations`, `entries` → `config`, `settings_file`, `errors`, `log`
 
 - Among features, only `importing` may use `editing` and `lookup`
 - `tests/unit/test_dependencies.py` checks this; update `ALLOWED` there when adding a module
@@ -43,6 +45,7 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
 - Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
 - Every path that an MCP tool receives goes through `allowed_path`
+- `config.py` is the only place that reads the environment and the settings file
 - A new external system goes into `integrations/`
 - Child processes get their environment from `child_environment`, which leaves out the master password
 - Commands, tool names and parameters stay backward compatible; list every exception in `docs/guides/upgrading.md`

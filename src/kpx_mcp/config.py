@@ -1,47 +1,59 @@
 import os
-from dataclasses import dataclass
+import shlex
+import subprocess
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Self
 
 from kpx_mcp.errors import KpxError
+from kpx_mcp.settings_file import read_settings, settings_path
+
+PATH_VARIABLES = {"database": "KPX_DB", "keyfile": "KPX_KEYFILE", "backup_dir": "KPX_BACKUP_DIR"}
+FORMER_DATABASE = Path("Vaults", "ai.kdbx")
+FORMER_KEYFILE = Path(".config", "kpx", "ai.key")
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARN", "ERROR")
 SWITCH = {"1": True, "true": True, "0": False, "false": False}
 
 
-@dataclass
+@dataclass(frozen=True)
 class Config:
-    db: Path
-    keyfile: Path | None
-    new_keyfile: Path | None
-    password: str | None
-    backup_dir: Path
-    lock_timeout_seconds: int
-    log_file: Path
-    log_level: str
-    log_retention_days: int
-    mcp_write: bool
-    mcp_reveal: bool
-    mcp_groups: tuple[str, ...]
-    mcp_files: bool
-    mcp_file_dirs: tuple[Path, ...]
+    database: Path | None = None
+    keyfile: Path | None = None
+    password: str | None = field(default=None, repr=False)
+    chosen_backup_dir: Path | None = None
+    lock_timeout_seconds: int = 60
+    log_file: Path = Path()
+    log_level: str = "INFO"
+    log_retention_days: int = 365
+    mcp_write: bool = False
+    mcp_reveal: bool = False
+    mcp_groups: tuple[str, ...] = ()
+    mcp_files: bool = False
+    mcp_file_dirs: tuple[Path, ...] = ()
+    sources: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def db(self) -> Path:
+        if self.database is None:
+            raise KpxError(no_database_configured())
+        return self.database
+
+    @property
+    def backup_dir(self) -> Path:
+        return self.chosen_backup_dir or self.db.parent / "backups"
 
     @classmethod
-    def from_env(cls) -> Self:
-        home = Path.home()
-        db = Path(os.environ.get("KPX_DB", home / "Vaults" / "ai.kdbx")).expanduser()
-        chosen = os.environ.get("KPX_KEYFILE")
-        default = home / ".config" / "kpx" / "ai.key"
-        new_keyfile = default if chosen is None else Path(chosen).expanduser() if chosen else None
-        state = Path(os.environ.get("KPX_STATE_DIR", home / ".local" / "state" / "kpx")).expanduser()
+    def load(cls) -> Self:
+        paths, sources = _paths()
         return cls(
-            db=db,
-            keyfile=new_keyfile if chosen or (new_keyfile and new_keyfile.exists()) else None,
-            new_keyfile=new_keyfile,
+            database=paths["database"],
+            keyfile=paths["keyfile"],
             password=os.environ.get("KPX_PASSWORD") or None,
-            backup_dir=Path(os.environ.get("KPX_BACKUP_DIR", db.parent / "backups")).expanduser(),
+            chosen_backup_dir=paths["backup_dir"],
             lock_timeout_seconds=_positive_int("KPX_LOCK_TIMEOUT", "60"),
-            log_file=Path(os.environ.get("KPX_LOG", state / "operations.log")).expanduser(),
+            log_file=_log_file(),
             log_level=_log_level(os.environ.get("KPX_LOG_LEVEL", "INFO")),
             log_retention_days=_positive_int("KPX_LOG_RETENTION_DAYS", "365"),
             mcp_write=_switch("KPX_MCP_WRITE"),
@@ -49,7 +61,61 @@ class Config:
             mcp_groups=_group_paths("KPX_MCP_GROUPS"),
             mcp_files=(files := _switch("KPX_MCP_FILES")),
             mcp_file_dirs=_directories("KPX_MCP_FILE_DIRS") if files else (),
+            sources=sources,
         )
+
+    @classmethod
+    def without_settings(cls) -> Self:
+        return cls(log_file=_log_file())
+
+
+def _paths() -> tuple[dict[str, Path | None], dict[str, str]]:
+    stored = read_settings()
+    chosen = {name: os.environ.get(variable) for name, variable in PATH_VARIABLES.items()}
+    if chosen["database"] and "database" in stored and not _same_file(chosen["database"], stored["database"]):
+        stored = {}
+    paths: dict[str, Path | None] = {}
+    sources: dict[str, str] = {}
+    for name, variable in PATH_VARIABLES.items():
+        value = chosen[name]
+        if value or (name == "keyfile" and value is not None):
+            paths[name], sources[name] = Path(value).expanduser() if value else None, variable
+        elif name in stored:
+            paths[name], sources[name] = stored[name], str(settings_path())
+        else:
+            paths[name], sources[name] = None, "default" if name == "backup_dir" else "not set"
+    return paths, sources
+
+
+def _same_file(first: str, second: Path) -> bool:
+    return Path(first).expanduser().resolve() == second.resolve()
+
+
+def _log_file() -> Path:
+    state = os.environ.get("KPX_STATE_DIR", Path.home() / ".local" / "state" / "kpx")
+    return Path(os.environ.get("KPX_LOG", Path(state) / "operations.log")).expanduser()
+
+
+def no_database_configured() -> str:
+    message = ("no database is configured. For an existing one, run: kpx config /path/to/Passwords.kdbx "
+               "(add --keyfile PATH if it has a key file). To create one, run: "
+               "kpx init /path/to/Passwords.kdbx --password. KPX_DB also works")
+    database = Path.home() / FORMER_DATABASE
+    if not database.is_file():
+        return message
+    return f"{message}. The former default location has a database; to use it, run: {_config_command(database)}"
+
+
+def former_keyfile_hint(config: Config) -> str:
+    if config.keyfile or not (Path.home() / FORMER_KEYFILE).is_file():
+        return ""
+    return f". The former default key file is no longer used by itself; to use it, run: {_config_command(config.db)}"
+
+
+def _config_command(database: Path) -> str:
+    keyfile = Path.home() / FORMER_KEYFILE
+    words = ["kpx", "config", str(database), *(["--keyfile", str(keyfile)] if keyfile.is_file() else [])]
+    return subprocess.list2cmdline(words) if os.name == "nt" else shlex.join(words)
 
 
 def _log_level(value: str) -> str:
@@ -92,4 +158,4 @@ def _directories(name: str) -> tuple[Path, ...]:
 
 
 def load_config() -> Config:
-    return Config.from_env()
+    return Config.load()
