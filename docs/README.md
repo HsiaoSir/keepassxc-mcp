@@ -11,4 +11,5 @@
 | [Decisions](decisions.md) | Why it works the way it does |
 | [Structure](development/structure.md) | Modules and dependency direction |
 | [Tech stack](development/tech-stack.md) | Packages and upgrade rules |
+| [Roadmap](roadmap.md) | Planned work and its design |
 | [Open issues](issues/open.md), [Lessons](issues/lessons.md) | Known limits |

@@ -25,6 +25,7 @@ docs/
   development/              structure, tech stack
   issues/                   open issues, lessons
   decisions.md              reasons
+  roadmap.md                planned work
 .claude/skills/             instructions for agents
 .github/workflows/          checks on macOS, Linux and Windows
 ```
