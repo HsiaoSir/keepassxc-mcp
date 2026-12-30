@@ -98,7 +98,7 @@ kpx host web-1                                                          # 查主
 kpx lint                                                                # 檢查失效參照、重複與過期的密碼
 ```
 
-`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。
+`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。從 1.1 更新請先看 [Upgrading](docs/guides/upgrading.md)。
 
 ## 支援平台
 

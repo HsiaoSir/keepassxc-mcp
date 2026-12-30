@@ -4,7 +4,7 @@ from pykeepass.entry import Entry
 
 from kpx_mcp.entries.fields import attribute_names, field_references, public_username
 from kpx_mcp.entries.recycle_bin import visible_entries
-from kpx_mcp.entries.references import entry_path, group_path
+from kpx_mcp.entries.references import entry_path, entry_ref, group_path
 from kpx_mcp.errors import KpxError
 from kpx_mcp.storage.vault import vault
 
@@ -61,7 +61,7 @@ def host(query: str, site: str | None = None) -> dict:
             for k in attribute_names(e):
                 if not e.is_custom_property_protected(k):
                     g["attributes"].setdefault(k, e.get_custom_property(k))
-            g["logins"].append({"path": entry_path(e), "ref": f"kp://{{{entry_path(e)}}}", "title": e.title,
+            g["logins"].append({"path": entry_path(e), "ref": entry_ref(e), "title": e.title,
                                 "username": public_username(e), "url": e.url,
                                 **({"credential": r} if (r := field_references(e)) else {}),
                                 "tags": [x for x in e.tags if x]})

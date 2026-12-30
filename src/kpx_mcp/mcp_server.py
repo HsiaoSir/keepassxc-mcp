@@ -78,7 +78,8 @@ def create_server(config: Config) -> MCPServer:
 def _instructions(config: Config) -> str:
     text = (
         "Local KeePassXC vault. "
-        "Refer to entries as 'Group/Sub/Title', 'kp://Group/Title#field' or 'uuid:<hex>'. "
+        "Pass the returned ref unchanged to refer to an entry; append #FIELD or #{Field name} for a field. "
+        "'Group/Sub/Title' and 'kp://{Group/Title}#FIELD' also work, unless several entries share that path. "
         "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name "
         "or ssh alias, kp_search for keywords, then pass the returned ref to the next tool. "
         "kp_search and kp_get_entry never return secret values. "
@@ -124,7 +125,7 @@ def kp_get_entry(ref: str, reveal: bool = False) -> dict[str, Any]:
 def kp_get_secret(ref: str, field: str | None = None) -> dict[str, Any]:
     """Return one secret value in plaintext. field: password (default), username,
     url, notes, otp (the otpauth URI), totp (current code) or any custom attribute
-    name. A 'kp://Group/Title#field' ref may carry the field."""
+    name. The ref may carry the field: ref#FIELD or ref#{Field name}."""
     return get_secret(ref, field)
 
 
@@ -135,7 +136,8 @@ def kp_add(path: str, username: str = "", password: str | None = None,
            protected: list[str] | None = None, otp: str | None = None) -> dict[str, Any]:
     """Create an entry at 'Group/Sub/Title' (groups are created as needed). With no
     password, a 32-char one is generated (or `generate` chars). attributes are
-    custom string fields; names listed in `protected` are stored protected. otp
+    custom string fields; list the names of secrets in `protected`, or every search
+    can show them (warnings names the ones that look like secrets). otp
     takes an otpauth:// URI or a base32 secret. Fails if the title exists."""
     return add_entry(path, username=username, password=password, url=url, notes=notes,
                           tags=tags, attributes=attributes, protected=protected, otp=otp,
@@ -148,16 +150,18 @@ def kp_set(refs: list[str], title: str | None = None, username: str | None = Non
            notes: str | None = None, tags: list[str] | None = None,
            add_tags: list[str] | None = None, remove_tags: list[str] | None = None,
            attributes: dict[str, str] | None = None, protected: list[str] | None = None,
-           delete_attributes: list[str] | None = None, otp: str | None = None,
+           unprotected: list[str] | None = None, delete_attributes: list[str] | None = None, otp: str | None = None,
            move_to: str | None = None) -> dict[str, Any]:
     """Update one or more entries (only the arguments you give change). `generate`
     sets a new random password of that length. tags replaces all tags; add_tags /
-    remove_tags edit them. move_to moves into a group path. The previous version is
+    remove_tags edit them. A changed attribute keeps its protection; `protected` and
+    `unprotected` turn it on or off by name. move_to moves into a group path. The previous version is
     kept in entry history; editing more than one entry backs up the vault first."""
     return set_entry(refs, title=title, username=username, password=password,
                           generate=generate, url=url, notes=notes, tags=tags,
                           add_tags=add_tags, remove_tags=remove_tags, attributes=attributes,
-                          protected=protected, delete_attributes=delete_attributes, otp=otp,
+                          protected=protected, unprotected=unprotected,
+                          delete_attributes=delete_attributes, otp=otp,
                           move_to=move_to)
 
 
@@ -204,7 +208,7 @@ def kp_ssh_add(ref: str, attachment: str | None = None, attribute: str | None = 
 def kp_render_env(output_path: str, template_path: str | None = None,
                   template: str | None = None, overwrite: bool = True) -> dict[str, Any]:
     """Render a template (file or inline text) replacing every
-    kp://Group/Title[#field] with its value; write output_path with mode 600.
+    kp://{Group/Title}, returned ref, #FIELD or #{Field name} added, with its value; write output_path with mode 600.
     Returns the references used, not their values."""
     return render_env(output_path, template_path=template_path, template=template,
                            overwrite=overwrite)

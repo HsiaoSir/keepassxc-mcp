@@ -98,7 +98,7 @@ kpx host web-1                                                          # find t
 kpx lint                                                                # broken references, reused and expired secrets
 ```
 
-`kp://{Group/Title}#field` points to a value, so scripts and templates can be shared without secrets. See [Commands and settings](docs/guides/commands.md).
+`kp://{Group/Title}#field` points to a value, so scripts and templates can be shared without secrets. See [Commands and settings](docs/guides/commands.md). Updating from 1.1? Read [Upgrading](docs/guides/upgrading.md).
 
 ## Platforms
 

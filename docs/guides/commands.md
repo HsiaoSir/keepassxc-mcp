@@ -27,12 +27,31 @@ Tools marked *write* or *reveal* are offered only when `KPX_MCP_WRITE` or `KPX_M
 
 ## References
 
+Results contain a `ref` such as `kp://{uuid:<hex>}`. It names exactly one entry, whatever its title, and works in every command, tool and template. These also work:
+
 - `Group/Sub/Title`
 - `kp://Group/Sub/Title`
 - `kp://{Path With Spaces/Title}#field`
-- `uuid:<hex>`
+- `uuid:<hex>`, `uuid:<hex>#field`
+
+If several entries or groups share a path, the command fails and lists `uuid:<hex>` of each; nothing is guessed. `uuid:<hex>` also names a group, for example in `kpx rm --group` or in `kpx add 'uuid:<hex>/Title'`. Templates replace only references that start with `kp://`. `--env` and `--askpass` take `kp://…` or `uuid:…`, not a bare path.
+
+Write field names with spaces or signs in braces: `kp://{Group/Title}#{API Key}`. Letters of any language need none. A `#` without a readable name is an error, and nothing is written.
 
 `field` is `password` (default), `username`, `url`, `notes`, `otp`, `totp` or an attribute name. Up to five levels of `{REF}` are followed.
+
+## Entering secrets
+
+Other programs on the computer can see the command line, and the shell keeps it in its history. Leave secrets out of it:
+
+```sh
+kpx add Web/Shop --password - --otp - --secret-attr API_KEY    # asks for each
+printf '%s\n' "$PW" "$KEY" | kpx set Web/Shop --password - --secret-attr API_KEY
+```
+
+Without a terminal the values are read from stdin, one per line, always in the order password, OTP, attributes. A single value may have several lines.
+
+`--secret-attr` protects the attribute. Changing an attribute keeps its protection; `--protect NAME` and `--unprotect NAME` change it. When an unprotected attribute has a name like `token` or `API_KEY`, the result has `warnings`.
 
 ## Settings
 
@@ -58,4 +77,4 @@ Tools marked *write* or *reveal* are offered only when `KPX_MCP_WRITE` or `KPX_M
 
 ## Operation log
 
-JSON lines in one file per day, `operations.log.YYYY-MM-DD`. Files past the retention are deleted. It holds names and paths, never values. See [Troubleshooting](troubleshooting.md).
+JSON lines in one file per day, `operations.log.YYYY-MM-DD`. Files past the retention are deleted. It holds names and paths, never values; `read_secret` names each entry and field that was shown. See [Troubleshooting](troubleshooting.md).

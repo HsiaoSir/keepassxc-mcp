@@ -8,8 +8,9 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from kpx_mcp.entries.fields import read_field
-from kpx_mcp.entries.references import entry_path, find_entry, parse_ref
+from kpx_mcp.entries.references import entry_path, find_entry, is_reference, parse_ref
 from kpx_mcp.errors import KpxError
+from kpx_mcp.integrations.process import child_environment
 from kpx_mcp.log import details, elapsed_ms
 from kpx_mcp.storage.vault import vault
 
@@ -25,9 +26,13 @@ def run_with_secrets(command: list[str], env: dict[str, str] | None = None,
     if askpass and os.name == "nt":
         raise KpxError("--askpass is not supported on Windows")
     env = env or {}
-    for name in env:
-        if not _ENV_NAME_RE.match(name):
-            raise KpxError(f"bad environment variable name: {name}")
+    for position, (name, ref) in enumerate(env.items(), 1):
+        if not _ENV_NAME_RE.fullmatch(name):
+            raise KpxError(f"--env {position}: the part before = is not a valid variable name")
+        if not is_reference(ref):
+            raise KpxError(f"--env {position}: the value must be a kp:// or uuid: reference")
+    if askpass and not is_reference(askpass):
+        raise KpxError("--askpass must be a kp:// or uuid: reference")
     wanted = dict(env)
     if askpass:
         wanted["KPX_ASKPASS_VALUE"] = askpass
@@ -40,7 +45,7 @@ def run_with_secrets(command: list[str], env: dict[str, str] | None = None,
             values[name] = read_field(e, field or "password")
             paths[name] = f"{entry_path(e)}#{field or 'password'}"
     logger.info("run", extra=details(target=Path(command[0]).name, refs=paths))
-    child = dict(os.environ, **values)
+    child = child_environment(**values)
     with tempfile.TemporaryDirectory(prefix="kpx-askpass-") if askpass else nullcontext() as directory:
         if directory:
             helper = Path(directory) / "askpass"

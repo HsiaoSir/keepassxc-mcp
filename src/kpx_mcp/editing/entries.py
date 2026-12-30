@@ -4,9 +4,9 @@ from typing import Any
 from pykeepass.exceptions import UnableToSendToRecycleBin
 
 from kpx_mcp.config import load_config
-from kpx_mcp.editing.changes import apply_edits
+from kpx_mcp.editing.changes import apply_edits, new_entry, protection_warnings
 from kpx_mcp.entries.description import summary
-from kpx_mcp.entries.references import entry_path, find_entry, find_group, group_path, parse_ref
+from kpx_mcp.entries.references import entry_path, existing_entry, find_entry, find_group, group_path, parse_ref
 from kpx_mcp.errors import KpxError
 from kpx_mcp.log import details
 from kpx_mcp.storage.vault import backup, vault
@@ -30,13 +30,13 @@ def add_entry(path: str, username: str = "", password: str | None = None, url: s
     c = load_config()
     with vault(write=True, c=c) as kp:
         g = find_group(kp, gpath, create=True)
-        if any(e.title == title for e in g.entries):
+        if existing_entry(kp, g, loc):
             raise KpxError(f"entry already exists: {loc} (use kp_set to change it)")
-        e = kp.add_entry(g, title, username or "", "", url=url, notes=notes)
-        changed = apply_edits(kp, e, password=password, generate=generate, tags=tags,
-                         attributes=attributes, protected=protected, otp=otp)
-        result = summary(e)
-    logger.info("add", extra=details(target=result["path"], fields=["title", "username", *changed]))
+        e = new_entry(kp, g, title)
+        changed = apply_edits(kp, e, username=username, url=url, notes=notes, password=password,
+                              generate=generate, tags=tags, attributes=attributes, protected=protected, otp=otp)
+        result = summary(e) | protection_warnings(e, attributes)
+    logger.info("add", extra=details(target=result["path"], fields=["title", *changed]))
     result["generated_password"] = bool(generate and password is None)
     return result
 
@@ -54,7 +54,8 @@ def set_entry(refs: str | list[str], **edits: Any) -> dict:
             e.save_history()
             changed = apply_edits(kp, e, **edits)
             e.touch(modify=True)
-            results.append({"path": entry_path(e), "changed": changed})
+            results.append({"path": entry_path(e), "changed": changed,
+                            **protection_warnings(e, edits.get("attributes"), edits.get("unprotected"))})
         bpath = backup(c, "bulk-set") if len(refs) > 1 else None
     for r in results:
         logger.info("set", extra=details(target=r["path"], fields=r["changed"], backup=bpath))

@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from kpx_mcp.errors import KpxError
+from kpx_mcp.integrations.process import child_environment
 from kpx_mcp.log import details, elapsed_ms
 
 logger = logging.getLogger(__name__)
@@ -24,8 +25,8 @@ def load_private_key(key: bytes, passphrase: str, lifetime: int, confirm: bool) 
         askpass = Path(directory) / "askpass.sh"
         askpass.write_text(_ASKPASS_SCRIPT, encoding="utf-8")
         askpass.chmod(0o700)
-        env = dict(os.environ, SSH_ASKPASS=str(askpass), SSH_ASKPASS_REQUIRE="force",
-                   DISPLAY=os.environ.get("DISPLAY", ":0"), KPX_SSH_PASSPHRASE=passphrase)
+        env = child_environment(SSH_ASKPASS=str(askpass), SSH_ASKPASS_REQUIRE="force",
+                                DISPLAY=os.environ.get("DISPLAY", ":0"), KPX_SSH_PASSPHRASE=passphrase)
         try:
             result = subprocess.run(command, input=key, capture_output=True, env=env, check=False,
                                     start_new_session=True, timeout=SSH_ADD_TIMEOUT_SECONDS)

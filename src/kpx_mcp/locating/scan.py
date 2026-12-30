@@ -5,7 +5,8 @@ from pathlib import Path
 from pykeepass import PyKeePass
 
 from kpx_mcp.entries.fields import read_field
-from kpx_mcp.entries.references import KP_URI_RE, find_entry, parse_ref
+from kpx_mcp.entries.references import find_entry, find_uris, is_readable, parse_ref
+from kpx_mcp.entries.secret_names import is_secret_key
 from kpx_mcp.errors import KpxError
 from kpx_mcp.locating.patterns import (
     KEY_VALUE_RE,
@@ -14,7 +15,6 @@ from kpx_mcp.locating.patterns import (
     is_documentation_reference,
     is_placeholder,
     is_secret_file,
-    is_secret_key,
     is_secret_literal,
 )
 from kpx_mcp.locating.value_index import digest, value_index
@@ -82,13 +82,14 @@ def _locate_file(f: Path, index: dict[str, list[str]], kp: PyKeePass, min_len: i
 def _check_references(lines: list[str], kp: PyKeePass) -> list[dict]:
     refs = []
     for number, line in enumerate(lines, 1):
-        for uri in KP_URI_RE.findall(line):
+        for found in find_uris(line):
+            uri = found[0]
             if is_documentation_reference(uri):
                 continue
             try:
                 locator, field = parse_ref(uri)
                 read_field(find_entry(kp, locator), field)
-                resolved = True
+                resolved = is_readable(found)
             except KpxError:
                 resolved = False
             refs.append({"line": number, "ref": uri, "ok": resolved})
