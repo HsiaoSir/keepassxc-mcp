@@ -47,6 +47,7 @@ N and k start at 1. Every object also accepts:
 
 ## Other entry fields
 
+- `"protected": [names]` stores attributes protected. Existing ones keep their protection unless listed in `"unprotected"`
 - `{"ref": "Shared/..."}`: store the username or password as a reference
 - Attachments: `{"file": ..}` or `{"name": .., "content": <locator>}`
 - `"ssh_agent": {"attachment", "lifetime", "add_at_open", "confirm"}`

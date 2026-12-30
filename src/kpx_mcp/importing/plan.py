@@ -17,6 +17,7 @@ class PlannedEntry:
     attributes: dict[str, str] = field(default_factory=dict)
     attachments: list[tuple[str, bytes]] = field(default_factory=list)
     protected: list[str] = field(default_factory=list)
+    unprotected: list[str] = field(default_factory=list)
     tags: list[str] | None = None
     expires: str | None = None
 
@@ -41,7 +42,8 @@ def _plan_entry(spec: dict, entry: Any, position: int, cache: dict[Path, str]) -
     if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
         raise KpxError(f"entry {position} has no path")
     planned = PlannedEntry(path=entry["path"].strip("/"), tags=entry.get("tags"),
-                           protected=entry.get("protected") or [], expires=entry.get("expires"))
+                           protected=entry.get("protected") or [],
+                           unprotected=entry.get("unprotected") or [], expires=entry.get("expires"))
     for name in ("username", "password", "url", "notes"):
         value = entry.get(name)
         if isinstance(value, dict) and "ref" in value:

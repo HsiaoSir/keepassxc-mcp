@@ -6,7 +6,7 @@ Every call unlocks the database again, so fewer steps are faster.
 |---|---|---|
 | IP, host name, SSH alias | `kp_host` | Use the `ref` of the login |
 | Some keywords | `kp_search`, words separated by spaces | Use the `ref` of the entry |
-| Exact path | Use `kp://{Group/Title}` directly | |
+| Exact path | Use `kp://{Group/Title}` directly | If several entries share it, use one of the listed `uuid:` |
 
 ## Using a value
 
@@ -22,4 +22,5 @@ The `kp_` tools in this table need `KPX_MCP_REVEAL=1`.
 ## Rules
 - Results are ordered: whole phrase, then words at the start of a word, then words anywhere. When `total` is larger than `count`, narrow the query.
 - `ambiguous: true` means the same address exists at several sites. Pass `site`, do not guess.
-- A `ref` works in every tool. Append `#field` for another field.
+- A `ref` names one entry and works in every tool; pass it on unchanged. Append `#FIELD`, or `#{Field name}` with spaces, for another field.
+- When a result has `warnings`, a secret was stored where every search can show it: protect the attribute.

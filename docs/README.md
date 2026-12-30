@@ -7,6 +7,7 @@
 | [Queries by AI agents](guides/ai-query.md) | Finding and using an entry in the fewest steps |
 | [Vault layout](guides/vault-layout.md) | Groups, names and tags |
 | [Bulk import](guides/bulk-import.md) | Spec format and locators |
+| [Upgrading](guides/upgrading.md) | What to change after an update |
 | [Troubleshooting](guides/troubleshooting.md) | Self-check and reading the log |
 | [Decisions](decisions.md) | Why it works the way it does |
 | [Structure](development/structure.md) | Modules and dependency direction |

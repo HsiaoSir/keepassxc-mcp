@@ -2,13 +2,13 @@ from pykeepass.entry import Entry
 
 from kpx_mcp.entries.fields import attribute_names, field_references, public_username, safe_deref
 from kpx_mcp.entries.otp import LEGACY_SEED
-from kpx_mcp.entries.references import entry_path, group_path
+from kpx_mcp.entries.references import entry_path, entry_ref, group_path
 
 
 def summary(e: Entry) -> dict:
     return {
         "path": entry_path(e),
-        "ref": f"kp://{{{entry_path(e)}}}",
+        "ref": entry_ref(e),
         "uuid": e.uuid.hex,
         "title": e.title,
         "username": public_username(e),
@@ -42,3 +42,8 @@ def entry_detail(e: Entry, reveal: bool = False) -> dict:
     d["mtime"] = e.mtime.isoformat() if e.mtime else None
     d["group"] = group_path(e.group)
     return d
+
+
+def revealed_fields(e: Entry) -> list[str]:
+    protected = [k for k in attribute_names(e) if e.is_custom_property_protected(k)]
+    return [*(["password"] if e.password else []), *protected, *(["otp"] if e.otp else [])]

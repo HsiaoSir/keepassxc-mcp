@@ -7,8 +7,8 @@ from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 
 from kpx_mcp.config import load_config
-from kpx_mcp.editing.changes import apply_edits
-from kpx_mcp.entries.references import find_entry, find_group
+from kpx_mcp.editing.changes import apply_edits, new_entry, protection_warnings
+from kpx_mcp.entries.references import existing_entry, find_entry, find_group
 from kpx_mcp.errors import KpxError
 from kpx_mcp.importing.plan import PlannedEntry, read_plan
 from kpx_mcp.log import details
@@ -37,22 +37,23 @@ def import_spec(spec_path: str, dry_run: bool = False) -> dict:
 def _write_entry(kp: PyKeePass, planned: PlannedEntry, written: dict[str, Entry]) -> dict:
     group_name, _, title = planned.path.rpartition("/")
     group = find_group(kp, group_name, create=True)
-    e = next((x for x in group.entries if x.title == title), None)
+    e = existing_entry(kp, group, planned.path)
     created = e is None
     if created:
-        e = kp.add_entry(group, title, "", "")
+        e = new_entry(kp, group, title)
     else:
         e.save_history()
     references = {name: _reference_target(kp, planned.path, target, written).ref(name)
                   for name, target in planned.refs.items()}
     changed = apply_edits(kp, e, **planned.fields, **references, tags=planned.tags,
-                          attributes=planned.attributes, protected=planned.protected)
+                          attributes=planned.attributes, protected=planned.protected, unprotected=planned.unprotected)
     written[planned.path] = e
     changed += _write_expiry(e, planned.expires) + _write_attachments(kp, e, planned.attachments)
     if changed and not created:
         e.touch(modify=True)
     result = "created" if created else "updated" if changed else "unchanged"
-    return {"path": planned.path, "result": result, "changed": changed}
+    return {"path": planned.path, "result": result, "changed": changed,
+            **protection_warnings(e, planned.attributes, planned.unprotected)}
 
 
 def _reference_target(kp: PyKeePass, path: str, target: str, written: dict[str, Entry]) -> Entry:
@@ -60,8 +61,8 @@ def _reference_target(kp: PyKeePass, path: str, target: str, written: dict[str, 
         return written[target]
     try:
         return find_entry(kp, target)
-    except KpxError:
-        raise KpxError(f"{path}: reference target not found: {target}") from None
+    except KpxError as error:
+        raise KpxError(f"{path}: reference target: {error}") from None
 
 
 def _write_expiry(e: Entry, expires: str | None) -> list[str]:
