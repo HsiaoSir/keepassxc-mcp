@@ -24,11 +24,23 @@ Tools that are not allowed are not offered to the agent at all.
 - **Programs running as you.** They can read the environment of `kpx run` commands, and possibly the keychain.
 - **Whoever holds the key file.** A database locked only by a key file is open to anyone who has both files. Do not store them together in a synced folder.
 
+## Writing safely
+
+One write at a time holds a lock from opening to saving, shared by all `kpx` commands and MCP servers on the computer. The new version goes to a temporary file, is opened again to check it, and then replaces the database in one step. A crash leaves either the old or the new version.
+
+What this does not cover:
+
+- **KeePassXC does not use this lock.** A write is refused if the file changed since it was opened. Between the last check and the replacement there is a very short gap in which a save by another program would be overwritten. The version kept before the write does not contain that save.
+- **Unsaved changes in an open KeePassXC window.** Save them before you let an agent write.
+- **Other computers.** Two computers writing to the same synced or network folder may not see each other's lock, and versions up to 1.1.0 ignore it.
+- **Hard links.** The replacement updates only the path you use. Symbolic links are followed.
+
 ## Files
 
 | File | Protection |
 |---|---|
-| Database, backups | Encrypted, mode 600 |
+| Database | Encrypted, mode 600 when created by `kpx init`; later writes keep its permissions |
+| Backups, previous versions | Encrypted, mode 600 |
 | Key file created by `kpx init` | Mode 400 |
 | Master password | System keychain, only after `kpx login` or `kpx init --password` |
 | Rendered files, exported attachments | Plaintext, mode 600; delete them after use |

@@ -12,8 +12,8 @@
 
 </div>
 
-> [!WARNING]
-> **Do not write to a database from more than one place at a time.** In the current version, writes that overlap can **corrupt the database or lose data**. This includes several MCP clients, parallel tool calls from one agent, the CLI next to the MCP server, and saving in KeePassXC at the same moment. Back up your `.kdbx` file before any write, and let only one program write at a time.
+> [!NOTE]
+> Several MCP clients, parallel tool calls and the CLI can write to the same database: they take turns, and a write is refused if KeePassXC saved in the meantime. Each write first keeps the version before it, see [Restore an earlier version](docs/guides/troubleshooting.md#restore-an-earlier-version). Versions up to 1.1.0 do not have this protection. Keep your own backups as well, and read the [limits](docs/SECURITY.md#writing-safely).
 
 ## Features
 
@@ -21,7 +21,7 @@
 - **Local only:** Reads your `.kdbx` file directly. No network access, and KeePassXC does not need to be running
 - **Values where they are needed:** `kpx run` puts a password into one command's environment, not into the chat or the log
 - **Your master password stays safe:** Kept in the system keychain of macOS, Windows or Linux
-- **Careful with your data:** Backs up before deleting, and refuses to save over changes made in KeePassXC
+- **Careful with your data:** Keeps the previous versions, and refuses to save over changes made in KeePassXC
 
 ## Quick start
 

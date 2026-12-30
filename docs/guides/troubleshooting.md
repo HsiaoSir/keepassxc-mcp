@@ -15,7 +15,16 @@
 | `no master password or key file …` | `kpx login`, or set `KPX_KEYFILE` |
 | `wrong master password or key file …` | `kpx login` again; check `KPX_KEYFILE`. If the database uses no key file, set it empty |
 | `system keychain is not available …` | Common on servers without a desktop: set `KPX_PASSWORD` |
+| `database … is busy …` | Another `kpx` operation is writing and nothing was saved. Retry, or raise `KPX_LOCK_TIMEOUT` if unlocking is slow |
+| `vault changed on disk …` | Another program saved the database in the meantime and nothing was saved. Retry |
+| `… failed verification …` | The new version could not be read back and nothing was saved. Report it |
 | `vault is KDBX 3 …` | In KeePassXC, save the database as KDBX 4 |
 | An MCP tool is missing | It is not allowed, see [Settings](commands.md#settings) |
 
 An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server.
+
+## Restore an earlier version
+
+1. Close the database in KeePassXC and stop the MCP clients.
+2. Pick a file from `backups/previous/` next to the database, or from `backups/` for the copies made before deletes, imports and edits of several entries. The time in the names under `previous/` is UTC.
+3. Copy the current database somewhere else, then copy the chosen file over it. It opens with the same master password and key file, unless you changed them since.

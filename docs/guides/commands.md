@@ -45,10 +45,16 @@ Tools marked *write* or *reveal* are offered only when `KPX_MCP_WRITE` or `KPX_M
 | `KPX_MCP_REVEAL` | `0` |
 | `KPX_MCP_GROUPS` | All groups; otherwise paths separated by commas, subgroups included |
 | `KPX_BACKUP_DIR` | `<database folder>/backups` |
+| `KPX_LOCK_TIMEOUT` | `60`; seconds to wait while another `kpx` operation writes |
 | `KPX_STATE_DIR` | `~/.local/state/kpx` |
 | `KPX_LOG` | `<KPX_STATE_DIR>/operations.log`; the date is appended |
 | `KPX_LOG_LEVEL` | `INFO`; also `DEBUG`, `WARN`, `ERROR` |
 | `KPX_LOG_RETENTION_DAYS` | `365` |
+
+## Files next to the database
+
+- `.<name>.kpx-lock`: an empty file that makes writes take turns. It stays; do not delete it while `kpx` is running
+- `<KPX_BACKUP_DIR>/previous/`: the versions before the last 10 writes. Older ones are removed. Other backups are never removed
 
 ## Operation log
 

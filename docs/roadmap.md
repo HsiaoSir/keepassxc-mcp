@@ -5,7 +5,7 @@ Nothing here has been started. Remove an item in the commit that completes it.
 ## 1.2
 
 ### Remove old backups
-- Now: every delete and bulk edit adds a full copy of the database, and none is ever removed (`backup` in `src/kpx_mcp/storage/vault.py`)
+- Now: every delete, import and bulk edit adds a full copy of the database, and none is ever removed (`backup` in `src/kpx_mcp/storage/vault.py`). Only `previous/` is limited
 - Add `KPX_BACKUP_RETENTION_DAYS`, default `90`; `0` keeps everything
 - Always keep the newest 10, whatever their age: a burst of deletes must not push out the good copies
 - Delete only files that match the full backup name of this database, and take the age from the name: `shutil.copy2` keeps the modification time of the database
