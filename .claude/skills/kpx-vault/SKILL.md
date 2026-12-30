@@ -9,14 +9,17 @@ Values come from the vault at the moment of use. Never print them, put them in a
 
 ## Find (no values returned)
 - `kpx host <name|IP|ssh alias> [--site SFO|LON|AMS]`: entries for a host
-- `kpx search '<words>'`: words may match in any field; use the returned `ref` as is · `kpx get '<Group/Title>'` (field and attachment names)
+- `kpx search '<words>'`: words may match in any field; use the returned `ref` as is (`kp://{uuid:…}`, one exact entry) · `kpx get '<Group/Title>'` (field and attachment names)
 
 ## Use
+`G/T` stands for a group and title; a returned `ref` works in its place. If a path matches several entries, take one of the listed `uuid:`. Field names with spaces: `#{API Key}`.
+
 | Need | Command |
 |---|---|
 | ssh/sudo over many hosts | `kpx run --askpass 'kp://{Shared/Linux admin}' -- ./loop.sh` (one vault read for the whole loop) |
 | Env vars for a command | `kpx run --env DB_PW='kp://{G/T}' --env KEY='kp://{G/T}#API_KEY' -- cmd` |
 | Config / .env file | `kpx render tpl out` (mode 600; delete after use) |
+| Store secrets | `kpx add 'G/T' --password - --otp - --secret-attr API_KEY` (asks, or one per line on stdin; never `--attr` for a secret) |
 | One value in a script | `kpx secret 'kp://{G/T}#FIELD' --raw` |
 | TOTP | `kpx totp '<G/T>'` |
 | SSH key | `kpx ssh-add '<SSH Keys/name>'` (stdin, 1 h) |
