@@ -1,0 +1,36 @@
+[project]
+name = "kpx-mcp"
+version = "1.0.0"
+description = "KeePassXC vault: kpx CLI and local MCP server (stdio)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.4.1",
+    "pykeepass>=4.2.0",
+    "pyotp>=2.12.5",
+]
+
+[project.scripts]
+kpx = "kpx_mcp.cli:main"
+kpx-mcp = "kpx_mcp.mcp_server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error::DeprecationWarning", "error::PendingDeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "PLW"]
