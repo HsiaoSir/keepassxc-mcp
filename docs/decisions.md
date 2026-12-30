@@ -24,8 +24,13 @@
 - **A missing database is an error, only `init` creates one**: a mistyped path must not look like an empty vault.
 - **Existing folders keep their permissions**: the database may be in a shared folder such as Documents.
 - **Only KDBX 4 is written**: pykeepass breaks the header hash of KDBX 3.1. New databases do not use `keepassxc-cli db-create`, which creates KDBX 3.1.
-- **Saving is refused if the file changed meanwhile**: KeePassXC may have just saved it.
-- **A backup comes before deletes and edits of several entries**: a single edit is kept in the entry history instead.
+- **Saving is refused if the content changed since it was opened**: KeePassXC may have just saved it. The whole content is compared, not the time stamp, which can stay the same; comparing is faster than hashing and keeps the last gap short.
+- **Writes hold an operating system lock from opening to saving**: a crash releases it, unlike a lock file whose existence is the lock.
+- **The lock file is next to the real database and is never deleted**: programs with different settings must meet at the same file, and deleting it would let two writers hold different locks. KeePassXC uses another name, `.<name>.lock`.
+- **pykeepass never writes to the disk itself**: its temporary file has a fixed name, which parallel writers and a user's own `.tmp` file share.
+- **The new version is read back before it replaces the database**: this costs one more key derivation per write, but a damaged file never becomes the database.
+- **Every write keeps the version before it, limited to 10 in `previous/`**: backups of deletes and edits of several entries are separate and never removed, so a burst of small writes cannot push them out.
+- **Those backups are made after every entry is found**: a failed command leaves none.
 - **Nothing is deleted for good without `permanent`**: if the recycle bin cannot take it, the command fails, including for the recycle bin itself.
 - **Import refuses a value that is itself a `kp://` reference**: an outdated spec must not overwrite the real value.
 - **Import creates reference targets first**: `{REF}` can then point to an entry of the same import.

@@ -12,8 +12,8 @@
 
 </div>
 
-> [!WARNING]
-> **請勿同時從多處寫入同一個密碼庫。** 目前版本在寫入重疊時，可能**損毀密碼庫或遺失資料**。這包括多個 MCP client、AI 平行呼叫工具、CLI 與 MCP 伺服器並用，以及 KeePassXC 同時存檔。寫入前請先備份 `.kdbx` 檔，並且一次只由一個程式寫入。
+> [!NOTE]
+> 多個 MCP client、平行工具呼叫與 CLI 可以寫入同一個密碼庫：它們會輪流寫入；若 KeePassXC 在這段期間存過檔，寫入會被拒絕。每次寫入前都會保留上一版，見 [Restore an earlier version](docs/guides/troubleshooting.md#restore-an-earlier-version)。1.1.0 以前的版本沒有這項保護。仍請自行備份，並先了解[限制](docs/SECURITY.md#writing-safely)。
 
 ## 特色
 
@@ -21,7 +21,7 @@
 - **只在本機**：直接讀取 `.kdbx` 檔，不連網，也不需要開著 KeePassXC
 - **密碼只到需要的地方**：`kpx run` 把密碼放進單一指令的環境變數，不進對話或日誌
 - **主密碼有妥善保管**：存放在 macOS、Windows 或 Linux 的系統鑰匙圈
-- **謹慎對待資料**：刪除前先備份；KeePassXC 剛存過的變更不會被蓋掉
+- **謹慎對待資料**：寫入前保留上一版；KeePassXC 剛存過的變更不會被蓋掉
 
 ## 快速開始
 

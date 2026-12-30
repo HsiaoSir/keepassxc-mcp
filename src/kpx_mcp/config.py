@@ -16,6 +16,7 @@ class Config:
     new_keyfile: Path | None
     password: str | None
     backup_dir: Path
+    lock_timeout_seconds: int
     log_file: Path
     log_level: str
     log_retention_days: int
@@ -37,6 +38,7 @@ class Config:
             new_keyfile=new_keyfile,
             password=os.environ.get("KPX_PASSWORD") or None,
             backup_dir=Path(os.environ.get("KPX_BACKUP_DIR", db.parent / "backups")).expanduser(),
+            lock_timeout_seconds=_positive_int("KPX_LOCK_TIMEOUT", "60"),
             log_file=Path(os.environ.get("KPX_LOG", state / "operations.log")).expanduser(),
             log_level=_log_level(os.environ.get("KPX_LOG_LEVEL", "INFO")),
             log_retention_days=_positive_int("KPX_LOG_RETENTION_DAYS", "365"),

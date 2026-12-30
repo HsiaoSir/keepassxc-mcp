@@ -47,7 +47,6 @@ def set_entry(refs: str | list[str], **edits: Any) -> dict:
     if not refs:
         raise KpxError("no entries given")
     c = load_config()
-    bpath = backup(c, "bulk-set") if len(refs) > 1 else None
     results = []
     with vault(write=True, c=c) as kp:
         targets = [find_entry(kp, r) for r in refs]
@@ -56,6 +55,7 @@ def set_entry(refs: str | list[str], **edits: Any) -> dict:
             changed = apply_edits(kp, e, **edits)
             e.touch(modify=True)
             results.append({"path": entry_path(e), "changed": changed})
+        bpath = backup(c, "bulk-set") if len(refs) > 1 else None
     for r in results:
         logger.info("set", extra=details(target=r["path"], fields=r["changed"], backup=bpath))
     return {"updated": results, "backup": bpath}
@@ -65,7 +65,6 @@ def delete(refs: str | list[str], permanent: bool = False, group: bool = False) 
     if isinstance(refs, str):
         refs = [refs]
     c = load_config()
-    bpath = backup(c, "delete")
     done = []
     with vault(write=True, c=c) as kp:
         if group:
@@ -88,6 +87,7 @@ def delete(refs: str | list[str], permanent: bool = False, group: bool = False) 
                     raise KpxError(f"{name} cannot be moved to the Recycle Bin; "
                                    "pass permanent to remove it for good") from None
             done.append({"path": name, "result": how})
+        bpath = backup(c, "delete")
     for d in done:
         logger.info("delete", extra=details(target=d["path"], result=d["result"], backup=bpath))
     return {"deleted": done, "backup": bpath}

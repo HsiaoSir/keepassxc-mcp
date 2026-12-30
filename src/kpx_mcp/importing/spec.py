@@ -24,11 +24,11 @@ def import_spec(spec_path: str, dry_run: bool = False) -> dict:
     if dry_run:
         return {"dry_run": True, "entries": [planned.outline() for planned in plan]}
     c = load_config()
-    bpath = backup(c, "import")
     written: dict[str, Entry] = {}
     with vault(write=True, c=c) as kp:
         results = [_write_entry(kp, planned, written) for planned in sorted(plan, key=lambda p: bool(p.refs))]
         duplicates = duplicate_secrets(kp)
+        bpath = backup(c, "import")
     logger.info("import_spec", extra=details(spec=str(source), backup=bpath, entries=results))
     return {"backup": bpath, "counts": dict(Counter(r["result"] for r in results)), "entries": results,
             **({"warning_duplicate_secrets": duplicates} if duplicates else {})}
