@@ -2,8 +2,8 @@ import re
 
 from pykeepass.entry import Entry
 
+from kpx_mcp.entries.attributes import attributes, public_attributes
 from kpx_mcp.entries.description import summary
-from kpx_mcp.entries.fields import attribute_names, public_attribute_values
 from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import entry_path, find_group
 from kpx_mcp.errors import KpxError
@@ -48,5 +48,5 @@ def _starts_word(word: re.Pattern, text: str) -> bool:
 
 def _searchable_texts(e: Entry) -> list[str]:
     texts = [e.title, e.username, e.url, e.notes, entry_path(e), *e.tags,
-             *attribute_names(e), *public_attribute_values(e)]
+             *attributes(e), *public_attributes(e).values()]
     return [text for text in texts if text]

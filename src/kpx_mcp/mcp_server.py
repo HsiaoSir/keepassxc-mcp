@@ -3,12 +3,13 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
+from kpx_mcp import mcp_parameters as p
 from kpx_mcp.config import Config, load_config, no_database_configured
 from kpx_mcp.editing.attachments import attachment_export, attachment_import
 from kpx_mcp.editing.entries import add_entry, delete, set_entry
@@ -19,6 +20,7 @@ from kpx_mcp.injection.render import render_env
 from kpx_mcp.injection.ssh_key import ssh_add
 from kpx_mcp.locating.scan import locate
 from kpx_mcp.log import configure, details, new_request_id, request
+from kpx_mcp.lookup.groups import groups
 from kpx_mcp.lookup.hosts import host
 from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
@@ -76,7 +78,8 @@ def create_server(config: Config, problem: str | None = None) -> MCPServer:
     server = MCPServer("keepassxc", instructions=_instructions(config, problem))
     for item in TOOLS:
         if item.permissions <= granted:
-            server.add_tool(item.function, annotations=item.annotations)
+            server.add_tool(item.function, description=" ".join((item.function.__doc__ or "").split()),
+                            annotations=item.annotations)
     return server
 
 
@@ -85,8 +88,8 @@ def _instructions(config: Config, problem: str | None) -> str:
         "Local KeePassXC vault. "
         "Pass the returned ref unchanged to refer to an entry; append #FIELD or #{Field name} for a field. "
         "'Group/Sub/Title' and 'kp://{Group/Title}#FIELD' also work, unless several entries share that path. "
-        "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name "
-        "or ssh alias, kp_search for keywords, then pass the returned ref to the next tool. "
+        "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name, website "
+        "or ssh alias, kp_search for anything else, then pass the returned ref to the next tool. "
         "Passwords, protected attributes and OTP secrets are masked in search results and entries; notes and "
         "unprotected attributes are shown as they are. "
         "Every operation is logged without values. "
@@ -110,168 +113,147 @@ def _instructions(config: Config, problem: str | None) -> str:
 
 
 @tool(RO)
-def kp_search(query: str = "", group: str | None = None, tag: str | None = None,
-              regex: bool = False, limit: int = 100) -> dict[str, Any]:
-    """Find entries. Matches title, username, URL, notes, tags, attribute names and
-    unprotected attribute values (case-insensitive); passwords and protected
-    attributes are neither searched nor returned. Several words may match in different
-    fields; whole-phrase matches come first. total > count means more matches exist.
-    Optional group path, exact tag, regex. Recycle Bin is skipped. Returns path, ref
-    (pass it to other tools), uuid, username, url, tags, attribute and attachment
-    names, has_password, has_totp."""
+def kp_search(query: p.Query = "", group: p.InGroup = None, tag: p.Tag = None, regex: p.Regex = False,
+              limit: p.Limit = 100) -> dict[str, Any]:
+    """Find entries by title, username, URL, notes, tags, attribute names and
+    unprotected attribute values, ignoring case. Passwords and protected attributes
+    are neither searched nor returned. Words may match in different fields; whole
+    phrases come first. total > count means more matches exist. The Recycle Bin is
+    skipped."""
     return search(query, group=group, tag=tag, regex=regex, limit=limit)
 
 
 @tool(RO)
-def kp_get_entry(ref: str, reveal: bool = False) -> dict[str, Any]:
-    """Full entry metadata: fields, notes, custom attributes, tags, attachments
-    (name, size), expiry. Password and protected attributes are masked unless
-    reveal=true, which the user must have allowed."""
+def kp_groups(parent: p.InGroup = None, limit: p.Limit = 200) -> dict[str, Any]:
+    """List group paths and how many entries each holds directly. Use it to choose a
+    group for kp_search, kp_add or move_to. Groups that share a path also have a ref."""
+    return groups(parent, limit=limit)
+
+
+@tool(RO)
+def kp_get_entry(ref: p.Ref, reveal: p.Reveal = False) -> dict[str, Any]:
+    """One entry with notes, attributes, attachments (name, size) and expiry.
+    Password and protected attributes are masked unless reveal=true."""
     if reveal and not load_config().mcp_reveal:
         raise KpxError(f"revealing values is off; the user can allow it with {Permission.REVEAL}=1")
     return get_entry(ref, reveal=reveal)
 
 
 @tool(RO, Permission.REVEAL)
-def kp_get_secret(ref: str, field: str | None = None) -> dict[str, Any]:
-    """Return one secret value in plaintext. field: password (default), username,
-    url, notes, otp (the otpauth URI), totp (current code) or any custom attribute
-    name. The ref may carry the field: ref#FIELD or ref#{Field name}."""
+def kp_get_secret(ref: p.Ref, field: p.SecretField = None) -> dict[str, Any]:
+    """Return one secret value in plaintext. The ref may carry the field: ref#FIELD
+    or ref#{Field name}."""
     return get_secret(ref, field)
 
 
 @tool(RW, Permission.WRITE)
-def kp_add(path: str, username: str = "", password: str | None = None,
-           generate: int | None = None, url: str | None = None, notes: str | None = None,
-           tags: list[str] | None = None, attributes: dict[str, str] | None = None,
-           protected: list[str] | None = None, otp: str | None = None) -> dict[str, Any]:
-    """Create an entry at 'Group/Sub/Title' (groups are created as needed). With no
-    password, a 32-char one is generated (or `generate` chars). attributes are
-    custom string fields; list the names of secrets in `protected`, or every search
-    can show them (warnings names the ones that look like secrets). otp
-    takes an otpauth:// URI or a base32 secret. Fails if the title exists."""
-    return add_entry(path, username=username, password=password, url=url, notes=notes,
-                          tags=tags, attributes=attributes, protected=protected, otp=otp,
-                          generate=generate)
+def kp_add(path: p.NewPath, username: p.Username = "", password: p.Password = None, generate: p.Generate = None,
+           url: p.Url = None, notes: p.Notes = None, tags: p.Tags = None, attributes: p.Attributes = None,
+           protected: p.Protected = None, otp: p.Otp = None) -> dict[str, Any]:
+    """Create an entry. Without a password, a random one of 32 characters is set.
+    Attributes that are not protected are visible in every search; warnings names
+    those that look like secrets. Fails if the title exists."""
+    return add_entry(path, username=username or "", password=password, url=url, notes=notes, tags=tags,
+                     attributes=attributes, protected=protected, otp=otp, generate=generate)
 
 
 @tool(DESTRUCTIVE, Permission.WRITE)
-def kp_set(refs: list[str], title: str | None = None, username: str | None = None,
-           password: str | None = None, generate: int | None = None, url: str | None = None,
-           notes: str | None = None, tags: list[str] | None = None,
-           add_tags: list[str] | None = None, remove_tags: list[str] | None = None,
-           attributes: dict[str, str] | None = None, protected: list[str] | None = None,
-           unprotected: list[str] | None = None, delete_attributes: list[str] | None = None, otp: str | None = None,
-           move_to: str | None = None) -> dict[str, Any]:
-    """Update one or more entries (only the arguments you give change). `generate`
-    sets a new random password of that length. tags replaces all tags; add_tags /
-    remove_tags edit them. A changed attribute keeps its protection; `protected` and
-    `unprotected` turn it on or off by name. move_to moves into a group path. The previous version is
-    kept in entry history; editing more than one entry backs up the vault first."""
-    return set_entry(refs, title=title, username=username, password=password,
-                          generate=generate, url=url, notes=notes, tags=tags,
-                          add_tags=add_tags, remove_tags=remove_tags, attributes=attributes,
-                          protected=protected, unprotected=unprotected,
-                          delete_attributes=delete_attributes, otp=otp,
-                          move_to=move_to)
+def kp_set(refs: p.Refs, title: p.Title = None, username: p.Username = None, password: p.Password = None,
+           generate: p.Generate = None, url: p.Url = None, notes: p.Notes = None, tags: p.Tags = None,
+           add_tags: p.AddTags = None, remove_tags: p.RemoveTags = None, attributes: p.Attributes = None,
+           protected: p.Protected = None, unprotected: p.Unprotected = None,
+           delete_attributes: p.DeleteAttributes = None, otp: p.Otp = None,
+           move_to: p.MoveTo = None) -> dict[str, Any]:
+    """Update entries; only the arguments you give change. tags replaces all tags.
+    Attributes keep their protection and those not named stay. The version before is
+    kept in the entry's history; changing several entries backs up the vault first."""
+    return set_entry(refs, title=title, username=username, password=password, generate=generate, url=url,
+                     notes=notes, tags=tags, add_tags=add_tags, remove_tags=remove_tags, attributes=attributes,
+                     protected=protected, unprotected=unprotected, delete_attributes=delete_attributes, otp=otp,
+                     move_to=move_to)
 
 
 @tool(DESTRUCTIVE, Permission.WRITE)
-def kp_delete(refs: list[str], permanent: bool = False, group: bool = False) -> dict[str, Any]:
-    """Delete entries (or groups with group=true). Backs up the vault with a
-    timestamp first. Default moves to the Recycle Bin; permanent=true removes."""
+def kp_delete(refs: p.Refs, permanent: p.Permanent = False, group: p.Groups = False) -> dict[str, Any]:
+    """Move entries or groups to the Recycle Bin, after a backup of the vault."""
     return delete(refs, permanent=permanent, group=group)
 
 
 @tool(RO, Permission.REVEAL)
-def kp_totp(ref: str) -> dict[str, Any]:
-    """Current TOTP code for an entry, with seconds remaining."""
+def kp_totp(ref: p.Ref) -> dict[str, Any]:
+    """Current TOTP code of an entry and the seconds it remains valid."""
     return totp(ref)
 
 
 @tool(DESTRUCTIVE, Permission.WRITE, Permission.FILES)
-def kp_attachment_import(ref: str, file_path: str, name: str | None = None,
-                         replace: bool = False) -> dict[str, Any]:
-    """Attach a local file to an entry (name defaults to the file name). The
-    original file is left in place."""
+def kp_attachment_import(ref: p.Ref, file_path: p.SourceFile, name: p.AttachmentName = None,
+                         replace: p.Replace = False) -> dict[str, Any]:
+    """Attach a local file to an entry. The file stays where it is."""
     return attachment_import(ref, file_path, name=name, replace=replace)
 
 
 @tool(DESTRUCTIVE, Permission.REVEAL, Permission.FILES)
-def kp_attachment_export(ref: str, dest_path: str, name: str | None = None,
-                         overwrite: bool = False) -> dict[str, Any]:
-    """Write an entry's attachment to dest_path (a file or a directory) with mode
-    600. name may be omitted when the entry has a single attachment."""
+def kp_attachment_export(ref: p.Ref, dest_path: p.Destination, name: p.ChosenAttachment = None,
+                         overwrite: p.Overwrite = False) -> dict[str, Any]:
+    """Write an attachment to a file with mode 600."""
     return attachment_export(ref, dest_path, name=name, overwrite=overwrite)
 
 
 @tool(RW, Permission.REVEAL)
-def kp_ssh_add(ref: str, attachment: str | None = None, attribute: str | None = None,
-               lifetime: int = 3600, confirm: bool = False) -> dict[str, Any]:
-    """Load an entry's private key into ssh-agent via stdin (`ssh-add -t <lifetime> -`),
-    never writing it to disk. Key source: the named attachment or attribute, else the
-    single key-like attachment. The entry password is used as the passphrase."""
-    return ssh_add(ref, attachment=attachment, attribute=attribute,
-                        lifetime=lifetime, confirm=confirm)
+def kp_ssh_add(ref: p.Ref, attachment: p.KeyAttachment = None, attribute: p.KeyAttribute = None,
+               lifetime: p.Lifetime = 3600, confirm: p.Confirm = False) -> dict[str, Any]:
+    """Load a private key into ssh-agent without writing it to disk. The entry's
+    password is used as the passphrase."""
+    return ssh_add(ref, attachment=attachment, attribute=attribute, lifetime=lifetime, confirm=confirm)
 
 
 @tool(DESTRUCTIVE, Permission.REVEAL, Permission.FILES)
-def kp_render_env(output_path: str, template_path: str | None = None,
-                  template: str | None = None, overwrite: bool = False,
-                  format: Literal["raw", "shell", "dotenv"] | None = None) -> dict[str, Any]:
-    """Render a template (file or inline text): every kp:// reference (a returned ref
-    or kp://{Group/Title}, with #FIELD or #{Field name} if needed) becomes its value.
-    Writes output_path with mode 600 and fails if it exists, unless overwrite=true.
-    format: shell for a file that sh, bash or zsh sources; dotenv for dotenv
-    libraries; both need NAME=reference lines. raw inserts values as they are, for
-    other files. Without format, a .env file takes only values without special
-    characters. Returns the references used, not their values."""
-    return render_env(output_path, template_path=template_path, template=template,
-                           overwrite=overwrite, format=format)
+def kp_render_env(output_path: p.Output, template_path: p.TemplateFile = None, template: p.TemplateText = None,
+                  overwrite: p.Overwrite = False, format: p.Format = None) -> dict[str, Any]:
+    """Fill a template: every kp:// reference (a returned ref or kp://{Group/Title},
+    with #FIELD or #{Field name} if needed) becomes its value. Writes a file with
+    mode 600 and returns the references used, not the values. shell and dotenv need
+    NAME=reference lines. Without format, a .env file takes only values without
+    special characters."""
+    return render_env(output_path, template_path=template_path, template=template, overwrite=overwrite,
+                      format=format)
 
 
 @tool(RO)
-def kp_host(query: str, site: str | None = None) -> dict[str, Any]:
-    """Find a host by name, IP, ssh alias or address. Hosts are groups <Site>/<Host>/
-    with one entry per login (title like "SSH root"); shared passwords are KeePass
-    {REF} fields pointing at Shared/... entries. Returns addresses, ssh alias, jump
-    host and each login with the shared credential it uses (no passwords; pass the ref
-    of the login on). The same private IP can exist in several
-    sites: then all matches come back with ambiguous=true; pass site
-    (one of the returned sites) to pick one."""
+def kp_host(query: p.Host, site: p.Site = None) -> dict[str, Any]:
+    """Find the logins of a host or website by URL, group name and the attributes
+    HOSTS, HOSTNAME, SSH_ALIAS and ALIASES. Returns addresses, public attributes and
+    each login with its ref, but no passwords. site is the top-level group;
+    ambiguous=true means several sites match, so pass site to pick one."""
     return host(query, site=site)
 
 
 @tool(RO)
-def kp_lint(expiring_days: int = 30) -> dict[str, Any]:
-    """Vault hygiene report, paths only: broken {REF}s, the same secret stored in
-    several entries (should be one Shared/ entry plus references), entries missing
-    notes or tags, site logins without URL, expired and soon-expiring entries.
-    Run after bulk changes."""
-    return lint(expiring_days)
+def kp_lint(expiring_days: p.Days = 30, hygiene: p.Hygiene = False) -> dict[str, Any]:
+    """Report problems, paths only: broken {REF}s, the same secret in several entries,
+    expired and soon expiring entries. Missing notes, tags and URLs are only counted,
+    unless hygiene=true."""
+    return lint(expiring_days, hygiene=hygiene)
 
 
 @tool(DESTRUCTIVE, Permission.WRITE, Permission.FILES)
-def kp_import_spec(spec_path: str, dry_run: bool = False) -> dict[str, Any]:
-    """Create or update many entries from a JSON locator spec. The spec names where
-    each value lives in existing files (line + code span / table cell / anchors,
-    line ranges for keys, dotenv keys, whole files as attachments), never the value.
-    Everything is resolved before writing; the vault is backed up first. Returns
-    paths and field names only. Use dry_run to check locators."""
+def kp_import_spec(spec_path: p.Spec, dry_run: p.DryRun = False) -> dict[str, Any]:
+    """Create or update many entries from a JSON spec that says where each value is
+    in existing files (line and code span, table cell or anchor, line range, dotenv
+    key, JSON path, whole file), never the value itself. Everything is resolved
+    before writing, and the vault is backed up first. Returns paths and field names."""
     return import_spec(spec_path, dry_run=dry_run)
 
 
 @tool(RO, Permission.REVEAL, Permission.FILES)
-def kp_locate(paths: list[str], recursive: bool = False, min_len: int = 8,
-              only_problems: bool = False) -> dict[str, Any]:
-    """Is a file's content already in the vault, and where? For each file (or
-    folder; recursive walks subfolders) compares the whole file and each
-    KEY=VALUE / line against every stored password, attribute and attachment by
-    SHA-256. Returns per file: status (vaulted, partial, unvaulted, broken-ref,
-    no-secrets-detected), the vault paths#fields holding it, line numbers and key
-    names of secret-looking values not yet stored, and whether kp:// references
-    in it resolve. Never returns values. Use before importing (skip what is
-    stored) and after replacing values with kp:// refs (check none are broken)."""
+def kp_locate(paths: p.Paths, recursive: p.Recursive = False, min_len: p.MinLength = 8,
+              only_problems: p.OnlyProblems = False) -> dict[str, Any]:
+    """Check whether the secrets in files are stored in the vault, and where, without
+    returning values. Compares each file, line and KEY=VALUE with every password,
+    attribute and attachment. Returns a status per file (vaulted, partial, unvaulted,
+    broken-ref, no-secrets-detected), the entries, and the lines and key names of
+    values not stored yet. Use it before an import and after replacing values with
+    kp:// references."""
     return locate(paths, recursive=recursive, min_len=min_len, only_problems=only_problems)
 
 

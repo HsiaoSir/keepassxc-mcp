@@ -4,6 +4,7 @@ from pathlib import Path
 
 from pykeepass.entry import Entry
 
+from kpx_mcp.entries.attributes import attributes
 from kpx_mcp.entries.fields import read_field
 from kpx_mcp.entries.references import (
     UNREADABLE,
@@ -49,7 +50,7 @@ def _is_cut_short(template: str, uri: re.Match, field: str, e: Entry) -> bool:
     if uri[0].endswith("}"):
         return False
     start = uri.end() - len(field)
-    return any(len(name) > len(field) and template.startswith(name, start) for name in e.custom_properties)
+    return any(len(name) > len(field) and template.startswith(name, start) for name in attributes(e))
 
 
 def render_env(output_path: str, template_path: str | None = None,

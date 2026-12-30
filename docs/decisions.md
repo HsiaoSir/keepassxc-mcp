@@ -43,6 +43,12 @@
 - **The key file is tried alone before the keychain**: databases with only a key file stay as fast as before and never cause a keychain prompt. With both, unlocking takes one more key derivation.
 - **`keyring` is imported when needed**: importing it takes about 0.3 seconds.
 
+## Lookup
+- **No group name has a meaning by itself**: a name such as `Shared` or `Archive` is one person's order, and skipping it silently hides entries.
+- **When nothing is found, the answer names the skipped groups with matches**: otherwise an agent concludes that the entry does not exist.
+- **`lint` lists only problems by default**: a personal database rarely has notes and tags, and hundreds of paths hide the broken reference.
+- **Attributes are read from the XML elements, not through pykeepass**: it puts their names into an XPath expression, where a quote is an error or changes the query.
+
 ## Data integrity
 - **A missing database is an error, only `init` creates one**: a mistyped path must not look like an empty vault.
 - **Existing folders keep their permissions**: the database may be in a shared folder such as Documents.
@@ -55,6 +61,8 @@
 - **Every write keeps the version before it, limited to 10 in `previous/`**: backups of deletes and edits of several entries are separate and never removed, so a burst of small writes cannot push them out.
 - **Those backups are made after every entry is found**: a failed command leaves none.
 - **Nothing is deleted for good without `permanent`**: if the recycle bin cannot take it, the command fails, including for the recycle bin itself.
+- **A write that changes nothing is not saved**: it would add history and push a useful version out of `previous/`. The file must still be the one that was opened.
+- **Import never replaces characters it cannot decode**: a damaged password looks like a valid one, and the original may be deleted afterwards.
 - **Import refuses a value that is itself a `kp://` reference**: an outdated spec must not overwrite the real value.
 - **Import creates reference targets first**: `{REF}` can then point to an entry of the same import.
 - **Edits of several entries resolve every reference first**: if one is missing, nothing changes.
@@ -65,6 +73,6 @@
 - **Unexpected errors log only their type and location**: messages of other packages may contain values.
 
 ## Code
-- **`mcp_server.py` keeps docstrings on tool functions**: the MCP SDK turns them into tool descriptions. They are a specification for the model, not comments.
+- **`mcp_server.py` keeps docstrings on tool functions**: the MCP SDK turns them into tool descriptions. They are a specification for the model, not comments. Parameters are described in `mcp_parameters.py`; a test finds missing ones and limits the total size, because every client puts it into each conversation.
 - **The dependency direction is checked with `ast`**: one table does not justify another package.
 - **SSH features are refused on Windows**: its agent uses a named pipe instead of `SSH_AUTH_SOCK`, and none of this has been tested there.

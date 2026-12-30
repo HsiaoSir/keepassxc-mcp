@@ -4,8 +4,9 @@ Every call unlocks the database again, so fewer steps are faster.
 
 | Known | First step | Then |
 |---|---|---|
-| IP, host name, SSH alias | `kp_host` | Use the `ref` of the login |
+| IP, host name, website, SSH alias | `kp_host` | Use the `ref` of the login. When nothing is found, follow the `hint` |
 | Some keywords | `kp_search`, words separated by spaces | Use the `ref` of the entry |
+| Only the area, or a place for a new entry | `kp_groups` | Pass the path as `group` to `kp_search` |
 | Exact path | Use `kp://{Group/Title}` directly | If several entries share it, use one of the listed `uuid:` |
 
 ## Using a value

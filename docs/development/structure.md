@@ -4,7 +4,8 @@
 src/kpx_mcp/
   cli.py                    kpx command: arguments and output only
   mcp_server.py             MCP tools and their permissions
-  lookup/                   reading, search, hosts, lint, doctor
+  mcp_parameters.py         descriptions of tool parameters
+  lookup/                   reading, search, groups, hosts, lint, doctor
   editing/                  add, change, delete, attachments
   importing/                bulk import from a locator spec
   locating/                 whether file contents are already stored
@@ -13,7 +14,7 @@ src/kpx_mcp/
   integrations/keychain.py  system keychain
   integrations/process.py   environment of child processes
   integrations/ssh_agent/   ssh-add and KeeAgent settings
-  entries/                  references, group scope, fields, secret names, TOTP, password generation; works on an open database
+  entries/                  references, group scope, fields, attributes, secret names, TOTP, password generation; works on an open database
   settings_file.py          reads the settings file
   config.py errors.py log.py
 tests/
@@ -43,6 +44,7 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 ## Rules
 - Entry points do not touch the database, `entries/` opens no files
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
+- Attributes are read and changed only through `entries/attributes.py`
 - Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
 - Every path that an MCP tool receives goes through `allowed_path`
 - `config.py` is the only place that reads the environment and the settings file

@@ -12,18 +12,12 @@ Nothing here has been started. Remove an item in the commit that completes it.
 - A failed cleanup is logged as a warning and does not stop the operation
 - Tests: old and new files, the minimum of 10, a similar name of another database, unrelated files, `0`
 
-### Turn off lint rules
-- Now: a personal database without notes and tags is listed almost entirely (`src/kpx_mcp/lookup/lint.py`)
-- Add `KPX_LINT_SKIP=missing_notes,missing_tags`, `kpx lint --skip RULE` and a `skip` parameter on `kp_lint`
-- An unknown rule name is an error that lists the valid ones
-- The report leaves out skipped rules and names them under `skipped`
-- To decide: whether the notes, tags and URL rules are off by default
-
 ### Find accounts by website
+- Now: `kpx host` and `kp_host` find an exact host name or a part of one, but do not order subdomains and do not read `KP2A_URL`
 - Add `kpx website <domain or URL>` and `kp_website`, which needs no extra permission. The name avoids `site`, which means a location in `kp_host`
 - Compare host names by label, never by substring: `notgithub.com` must not match `github.com`. Ignore `www.`
 - Order and label the matches: `exact`, `subdomain`, `parent`
-- Read the URL field, also without a scheme, and the `KP2A_URL` attributes that KeePassXC uses for additional URLs
+- Read the URL field and the `KP2A_URL` attributes that KeePassXC uses for additional URLs
 - When no URL matches, fall back to titles and label the match `title`
 - Use `visible_entries`, so that `KPX_MCP_GROUPS` applies
 

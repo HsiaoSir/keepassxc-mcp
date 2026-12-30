@@ -18,7 +18,7 @@ from kpx_mcp.integrations.keychain import read_password
 from kpx_mcp.log import details, elapsed_ms
 from kpx_mcp.storage.files import make_private_directory, write_private
 from kpx_mcp.storage.lock import exclusive_lock
-from kpx_mcp.storage.saving import create_database_file, read_database, replace_database
+from kpx_mcp.storage.saving import create_database_file, read_database, replace_database, require_unchanged
 
 logger = logging.getLogger(__name__)
 
@@ -116,8 +116,13 @@ def vault(write: bool = False, c: Config | None = None) -> Iterator[PyKeePass]:
         if kp.version[0] < 4:
             raise KpxError("vault is KDBX 3; open it in KeePassXC and save as KDBX 4 "
                            "(Database > Database Security > Encryption) before writing")
+        before = _content(kp)
         yield kp
         purge_unused_binaries(kp)
+        if _content(kp) == before:
+            require_unchanged(path, opened)
+            logger.debug("vault_unchanged", extra=details(target=str(path)))
+            return
         _save(c, kp, path, opened)
 
 

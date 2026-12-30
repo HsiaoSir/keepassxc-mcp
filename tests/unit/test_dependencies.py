@@ -23,7 +23,8 @@ ALLOWED = {
     "locating": SHARED,
     "injection": SHARED,
     "cli": SHARED | FEATURES,
-    "mcp_server": SHARED | FEATURES,
+    "mcp_parameters": set(),
+    "mcp_server": SHARED | FEATURES | {"mcp_parameters"},
 }
 
 
@@ -52,3 +53,12 @@ def test_dependency_direction(path):
 
 def test_forbidden_import_is_detected():
     assert imported_components("from kpx_mcp.storage.vault import vault") - ALLOWED["entries"] == {"storage"}
+
+
+def test_attributes_never_go_through_pykeepass_which_builds_xpath_from_their_names():
+    unsafe = {"custom_properties", "get_custom_property", "set_custom_property", "delete_custom_property",
+              "is_custom_property_protected"}
+    found = {f"{path.relative_to(PACKAGE)}: {node.attr}" for path in PACKAGE.rglob("*.py")
+             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+             if isinstance(node, ast.Attribute) and node.attr in unsafe}
+    assert not found

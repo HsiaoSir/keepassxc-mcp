@@ -43,7 +43,10 @@ def write_settings(home, content) -> None:
 
 
 def kpx(capsys, *arguments):
-    code = cli.main([str(a) for a in arguments])
+    try:
+        code = cli.main([str(a) for a in arguments])
+    except SystemExit as stopped:
+        code = stopped.code
     captured = capsys.readouterr()
     return code, json.loads(captured.out or captured.err)
 
@@ -222,8 +225,8 @@ def test_a_linked_settings_file_stays_a_link(home, existing, capsys, vault_env):
 
 
 def test_doctor_explains_a_missing_database(home, capsys):
-    report = kpx(capsys, "doctor")[1]
-    assert not report["ok"] and report["settings"]["database"] == {"value": None, "source": "not set"}
+    code, report = kpx(capsys, "doctor")
+    assert code == 1 and not report["ok"] and report["settings"]["database"] == {"value": None, "source": "not set"}
     assert "kpx config" in {check["check"]: check["detail"] for check in report["checks"]}["database"]
 
 
