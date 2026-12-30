@@ -20,9 +20,9 @@ _via: ContextVar[str] = ContextVar("via", default="cli")
 
 
 class JsonFormatter(logging.Formatter):
-    def __init__(self, db: Path) -> None:
+    def __init__(self, db: Path | None) -> None:
         super().__init__()
-        self.db = str(db)
+        self.db = str(db) if db else None
 
     def format(self, record: logging.LogRecord) -> str:
         entry = {
@@ -89,13 +89,14 @@ def configure(config: Config) -> None:
         handler.close()
     config.log_file.parent.mkdir(parents=True, exist_ok=True)
     handler = OperationLogHandler(config.log_file, config.log_retention_days)
-    handler.setFormatter(JsonFormatter(config.db))
+    handler.setFormatter(JsonFormatter(config.database))
     root.addHandler(handler)
     root.setLevel(config.log_level)
     root.propagate = False
     logger.debug("config_loaded", extra=details(
         keyfile=str(config.keyfile) if config.keyfile else None, password_set=config.password is not None,
-        backup_dir=str(config.backup_dir), log_level=config.log_level,
+        backup_dir=str(config.backup_dir) if config.database else None,
+        sources=dict(config.sources), log_level=config.log_level,
         log_retention_days=config.log_retention_days, mcp_write=config.mcp_write,
         mcp_reveal=config.mcp_reveal, mcp_groups=config.mcp_groups,
         mcp_file_dirs=[str(directory) for directory in config.mcp_file_dirs]))

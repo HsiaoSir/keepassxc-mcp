@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+
+from kpx_mcp.errors import KpxError
+
+SETTINGS = {
+    "database": "the KeePassXC database",
+    "keyfile": "the key file that unlocks it",
+    "backup_dir": "the folder for backups",
+}
+_REFUSED = {
+    "password": "it must not hold a password; use kpx login",
+    "mcp_": "permissions can only be set in the environment of the MCP server",
+}
+
+
+def settings_path() -> Path:
+    return Path.home() / ".config" / "kpx" / "config.json"
+
+
+def read_settings() -> dict[str, Path]:
+    file = settings_path()
+    try:
+        text = file.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeDecodeError) as error:
+        raise _broken(f"cannot be read ({type(error).__name__})") from None
+    try:
+        stored = json.loads(text, object_pairs_hook=_without_repeats)
+    except json.JSONDecodeError as error:
+        raise _broken(f"is not valid JSON: line {error.lineno} column {error.colno}") from None
+    if not isinstance(stored, dict):
+        raise _broken("must hold one JSON object")
+    return {name: _path(name, value) for name, value in stored.items()}
+
+
+def _without_repeats(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    stored = dict(pairs)
+    if len(stored) != len(pairs):
+        raise _broken("names a setting twice")
+    return stored
+
+
+def _path(name: str, value: object) -> Path:
+    if name not in SETTINGS:
+        plain = name.lower().removeprefix("kpx_")
+        for start, reason in _REFUSED.items():
+            if plain.startswith(start):
+                raise _broken(f"has the setting {name!r}: {reason}")
+        raise _broken(f"has an unknown setting {name!r}; known are {', '.join(SETTINGS)}")
+    path = Path(value).expanduser() if isinstance(value, str) and value else None
+    if path is None or not path.is_absolute():
+        raise _broken(f"needs an absolute path for {name!r}")
+    return path
+
+
+def _broken(problem: str) -> KpxError:
+    return KpxError(f"the settings file {settings_path()} {problem}. Correct it, or delete it and run kpx config")

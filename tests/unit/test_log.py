@@ -16,7 +16,7 @@ logger = logging.getLogger("kpx_mcp.test")
 
 @pytest.fixture
 def config(tmp_path):
-    return replace(Config.from_env(), db=tmp_path / "t.kdbx", log_file=tmp_path / "operations.log",
+    return replace(Config.load(), database=tmp_path / "t.kdbx", log_file=tmp_path / "operations.log",
                    log_level="INFO", log_retention_days=365)
 
 

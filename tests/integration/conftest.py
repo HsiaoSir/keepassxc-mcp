@@ -12,6 +12,8 @@ from kpx_mcp.storage.vault import init_vault
 
 
 def use_vault(monkeypatch, directory):
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(directory / "home"))
     monkeypatch.setenv("KPX_DB", str(directory / "v" / "test.kdbx"))
     monkeypatch.setenv("KPX_KEYFILE", str(directory / "k" / "test.key"))
     monkeypatch.setenv("KPX_STATE_DIR", str(directory / "state"))

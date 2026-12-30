@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -133,7 +134,7 @@ async def test_the_database_and_its_files_are_never_touched(allowed, monkeypatch
     lock = config.db.with_name(f".{config.db.name}.kpx-lock")
     log = next(config.log_file.parent.iterdir())
     for path in (config.db, config.keyfile, lock, log, next((config.backup_dir / "previous").iterdir()),
-                 config.backup_dir / "new"):
+                 config.backup_dir / "new", Path.home() / ".config" / "kpx" / "config.json"):
         before = path.read_bytes() if path.exists() and path != log else None
         assert "belongs to the database" in await call("kp_render_env", output_path=str(path), template="x",
                                                        overwrite=True)

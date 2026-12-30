@@ -11,9 +11,11 @@
 
 | Message | Fix |
 |---|---|
-| `no database at …` | Correct `KPX_DB`, or create one with `kpx init` |
-| `no master password or key file …` | `kpx login`, or set `KPX_KEYFILE` |
-| `wrong master password or key file …` | `kpx login` again; check `KPX_KEYFILE`. If the database uses no key file, set it empty |
+| `no database is configured …` | `kpx config /path/to/Passwords.kdbx`; see [Settings](commands.md#settings) |
+| `the settings file … ` | Correct the named setting, or delete the file and run `kpx config` again |
+| `no database at …` | Correct the path with `kpx config` or in `KPX_DB`, or create one with `kpx init` |
+| `no master password or key file …` | `kpx login`, or name the key file with `kpx config --keyfile PATH` |
+| `wrong master password or key file …` | `kpx login` again; check the key file with `kpx config`. If the database uses none, run `kpx config --keyfile ''` |
 | `system keychain is not available …` | Common on servers without a desktop: set `KPX_PASSWORD` |
 | `database … is busy …` | Another `kpx` operation is writing and nothing was saved. Retry, or raise `KPX_LOCK_TIMEOUT` if unlocking is slow |
 | `vault changed on disk …` | Another program saved the database in the meantime and nothing was saved. Retry |
@@ -26,7 +28,7 @@
 | `the value has characters …` | Choose a format, see [Rendering files](commands.md#rendering-files) |
 | An MCP tool is missing | It is not allowed, see [Settings](commands.md#settings) |
 
-An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server.
+An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server. What `kpx config` saved always does. If the settings are missing or wrong, the server still starts, and every tool answers with the reason. A corrected database works at once; restart the client after a change of permissions.
 
 ## Restore an earlier version
 
