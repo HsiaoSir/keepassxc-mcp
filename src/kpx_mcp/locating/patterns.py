@@ -7,6 +7,9 @@ from kpx_mcp.entries.secret_names import is_secret_key
 _PLACEHOLDER_RE = re.compile(r"\.\.\.|…|<[^>]*>|^x{3,}$|changeme|change[_-]me|your[_-]|example|placeholder"
                               r"|^__[A-Za-z0-9_]+__$|^@@.*@@$|^%[A-Z0-9_]+%$|\$\(|\$\{|\s|[^\x21-\x7e]", re.I)
 
+_EXAMPLE_RE = re.compile(r"kp://\{?Group/(?:Sub/)?Title\b")
+
+
 def clean_value(v: str) -> str:
     v = v.strip()
     v = re.sub(r"^&\S+\s+", "", v)
@@ -38,7 +41,7 @@ def is_secret_literal(value: str) -> bool:
 
 
 def is_documentation_reference(uri: str) -> bool:
-    return "<" in uri or "`" in uri or "群組" in uri or uri.rstrip("/") == "kp:"
+    return "<" in uri or "`" in uri or uri.rstrip("/") == "kp:" or _EXAMPLE_RE.match(uri) is not None
 
 
 def is_secret_file(path: Path) -> bool:

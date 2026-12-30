@@ -22,8 +22,8 @@ from kpx_mcp.lookup.hosts import host
 from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
 from kpx_mcp.lookup.search import search
-from kpx_mcp.storage.credentials import init_with_password, login, logout
-from kpx_mcp.storage.vault import init_vault
+from kpx_mcp.storage.credentials import init_database, login, logout
+from kpx_mcp.storage.settings import current_settings, use_database
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,14 @@ def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="kpx", description="KeePassXC vault tool (JSON output)")
     sp = p.add_subparsers(dest="cmd", required=True)
 
-    s = sp.add_parser("init", help="create a vault, unlocked by a key file or a master password")
+    s = sp.add_parser("config", help="show or choose the database; never creates or changes one")
+    s.add_argument("database", nargs="?", help="an existing database to use from now on")
+    s.add_argument("--keyfile", metavar="PATH", help="its key file; '' for none")
+    s.add_argument("--backup-dir", metavar="PATH", help="folder for backups; '' for the default")
+
+    s = sp.add_parser("init", help="create a database, unlocked by a master password, a key file or both")
+    s.add_argument("database", nargs="?", help="where to create it; it is used from now on")
+    s.add_argument("--keyfile", metavar="PATH", help="key file, created if it does not exist")
     s.add_argument("--password", action="store_true",
                    help="ask for a master password and keep it in the system keychain")
     s.add_argument("--stdin", action="store_true", help="read the master password from stdin")
@@ -204,9 +211,12 @@ def build() -> argparse.ArgumentParser:
 def run(a: argparse.Namespace) -> object:
     c = a.cmd
     if c == "init":
-        if a.password or a.stdin:
-            return init_with_password(_master_password(a.stdin, repeat=True))
-        return init_vault()
+        password = _master_password(a.stdin, repeat=True) if a.password or a.stdin else None
+        return init_database(a.database, a.keyfile, password)
+    if c == "config":
+        if (a.database, a.keyfile, a.backup_dir) == (None, None, None):
+            return current_settings()
+        return use_database(a.database, a.keyfile, a.backup_dir)
     if c == "login":
         return login(_master_password(a.stdin))
     if c == "logout":

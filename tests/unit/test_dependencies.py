@@ -6,12 +6,13 @@ import pytest
 import kpx_mcp
 
 PACKAGE = Path(kpx_mcp.__file__).parent
-FOUNDATION = {"errors", "config", "log"}
+FOUNDATION = {"errors", "settings_file", "config", "log"}
 FEATURES = {"lookup", "editing", "importing", "locating", "injection"}
 SHARED = FOUNDATION | {"entries", "storage", "integrations"}
 ALLOWED = {
     "errors": set(),
-    "config": {"errors"},
+    "settings_file": {"errors"},
+    "config": {"errors", "settings_file"},
     "log": {"config", "errors"},
     "entries": {"errors"},
     "integrations": {"errors", "log"},

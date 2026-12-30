@@ -18,7 +18,8 @@ The `kpx` CLI and the `kpx-mcp` server share one core and return JSON.
 | `kpx ssh-add` | kp_ssh_add (reveal) | Hand a private key to `ssh-add` through stdin. Not on Windows |
 | `kpx locate PATH… [-r] [--problems]` | kp_locate (reveal, files) | Whether values in files are already stored, and where. Returns paths and line numbers only |
 | `kpx run [--env NAME=kp://…] [--askpass kp://…] -- CMD…` | none | Run a command with values in its environment, unlocking once. `--askpass` answers ssh and sudo prompts; not on Windows |
-| `kpx init [--password]` | none | Create a database, unlocked by a new key file or a master password |
+| `kpx config [DATABASE] [--keyfile PATH] [--backup-dir PATH]` | none | Choose an existing database, or show the current choice. Never changes the database |
+| `kpx init DATABASE [--password] [--keyfile PATH]` | none | Create a database, unlocked by a master password, a key file or both |
 | `kpx login`, `kpx logout` | none | Store or remove the master password in the system keychain |
 | `kpx doctor` | none | Check settings, permissions, database and tools |
 | `kpx gen` | none | Generate a password without storing it |
@@ -71,17 +72,37 @@ Without `--format` the values are inserted as they are, but a file named `.env`,
 
 ## Settings
 
+`kpx config` keeps the database in `~/.config/kpx/config.json`, on every platform. The CLI, background scripts and MCP servers started by desktop programs all read it, so nothing has to be repeated:
+
+```json
+{
+  "database": "/home/me/Passwords.kdbx",
+  "keyfile": "/home/me/keys/passwords.key",
+  "backup_dir": "/home/me/backups"
+}
+```
+
+- Only `database` is needed. Paths are absolute or start with `~`
+- A variable in the environment takes precedence. If `KPX_DB` names another database, the file is not used at all, because its key file and backups belong to the first one
+- The file holds no passwords and no permissions. An unknown setting is an error
+- `kpx doctor` shows each value and where it comes from
+
+| Variable | In the file | Default |
+|---|---|---|
+| `KPX_DB` | `database` | None; must be set |
+| `KPX_KEYFILE` | `keyfile` | None; set it empty to ignore the one in the file |
+| `KPX_BACKUP_DIR` | `backup_dir` | `<database folder>/backups` |
+
+These can only be set in the environment, the `KPX_MCP_…` ones in that of the MCP server:
+
 | Variable | Default |
 |---|---|
-| `KPX_DB` | `~/Vaults/ai.kdbx` |
-| `KPX_KEYFILE` | `~/.config/kpx/ai.key` if it exists; set it empty to use no key file |
 | `KPX_PASSWORD` | Not set; prefer `kpx login` |
 | `KPX_MCP_WRITE` | `0` |
 | `KPX_MCP_REVEAL` | `0` |
 | `KPX_MCP_FILES` | `0`; `1` needs `KPX_MCP_FILE_DIRS` |
 | `KPX_MCP_FILE_DIRS` | None; absolute directories the file tools may use, separated by `:` (`;` on Windows), subdirectories included |
 | `KPX_MCP_GROUPS` | All groups; otherwise paths separated by commas, subgroups included |
-| `KPX_BACKUP_DIR` | `<database folder>/backups` |
 | `KPX_LOCK_TIMEOUT` | `60`; seconds to wait while another `kpx` operation writes |
 | `KPX_STATE_DIR` | `~/.local/state/kpx` |
 | `KPX_LOG` | `<KPX_STATE_DIR>/operations.log`; the date is appended |
@@ -91,7 +112,7 @@ Without `--format` the values are inserted as they are, but a file named `.env`,
 ## Files next to the database
 
 - `.<name>.kpx-lock`: an empty file that makes writes take turns. It stays; do not delete it while `kpx` is running
-- `<KPX_BACKUP_DIR>/previous/`: the versions before the last 10 writes. Older ones are removed. Other backups are never removed
+- `previous/` in the backup folder: the versions before the last 10 writes. Older ones are removed. Other backups are never removed
 
 ## Operation log
 

@@ -31,10 +31,10 @@
 uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp
 ```
 
-**2. Connect your database.** The master password is asked once and stored in the system keychain:
+**2. Choose your database.** The choice is saved for the command line and every MCP client. The master password is asked once and stored in the system keychain:
 
 ```sh
-export KPX_DB="$HOME/Passwords.kdbx"
+kpx config ~/Passwords.kdbx
 kpx login
 kpx doctor
 ```
@@ -42,7 +42,7 @@ kpx doctor
 **3. Connect your agent.** For Claude Code:
 
 ```sh
-claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
+claude mcp add -s user keepassxc -- kpx-mcp
 ```
 
 Then ask: *“Which accounts do I have for GitHub?”*
@@ -56,8 +56,7 @@ Add this to the client's MCP configuration. If the client does not find `kpx-mcp
 {
   "mcpServers": {
     "keepassxc": {
-      "command": "kpx-mcp",
-      "env": { "KPX_DB": "/path/to/Passwords.kdbx" }
+      "command": "kpx-mcp"
     }
   }
 }
@@ -66,11 +65,12 @@ Add this to the client's MCP configuration. If the client does not find `kpx-mcp
 </details>
 
 <details>
-<summary><b>Windows, key files and new databases</b></summary>
+<summary><b>Key files, new databases and Windows</b></summary>
 
-- **Windows PowerShell**: use `$env:KPX_DB = "$HOME\Passwords.kdbx"` instead of `export`, and `$env:KPX_DB` in step 3.
-- **Key file**: set `KPX_KEYFILE` next to `KPX_DB`, in the shell and in the MCP configuration.
-- **New database**: run `kpx init --password` instead of `kpx login`.
+- **Key file**: `kpx config ~/Passwords.kdbx --keyfile ~/passwords.key`. If only a key file unlocks the database, skip `kpx login`.
+- **New database**: `kpx init ~/Passwords.kdbx --password` replaces `kpx config` and `kpx login`.
+- **Windows**: the same commands work in PowerShell.
+- **Environment variables**: `KPX_DB` and `KPX_KEYFILE` take precedence over the saved choice, see [Settings](docs/guides/commands.md#settings).
 
 </details>
 
@@ -114,7 +114,7 @@ Requires Python 3.12 or later. Writing needs a KDBX 4 database.
 
 [Security](docs/SECURITY.md) · [Commands and settings](docs/guides/commands.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Bulk import](docs/guides/bulk-import.md) · [All documents](docs/README.md)
 
-To contribute, run `make check` and read the [structure](docs/development/structure.md) and the [development rules](AGENTS.md) (in Chinese).
+To contribute, read the [contributing guide](docs/CONTRIBUTING.md).
 
 ## License
 

@@ -16,7 +16,7 @@ Use **Security → Report a vulnerability** on the GitHub repository. Do not ope
 
 Tools that are not allowed are not offered to the agent at all.
 
-**Files.** The real path is checked, so `..` and links do not lead out of the directories. The database, its key file, backups, lock and log are refused even inside them. Keep the directories small: an agent that may write to your home directory can change your shell settings, and one with write permission can store any file it can read there in the database and then show it.
+**Files.** The real path is checked, so `..` and links do not lead out of the directories. The database, its key file, backups, lock and log and the settings file are refused even inside them. Keep the directories small: an agent that may write to your home directory can change your shell settings, and one with write permission can store any file it can read there in the database and then show it.
 
 **Groups.** A `{REF:…}` to an entry outside the allowed groups is not followed, its target is not named, and none can be written.
 
@@ -47,6 +47,7 @@ What this does not cover:
 |---|---|
 | Database | Encrypted, mode 600 when created by `kpx init`; later writes keep its permissions |
 | Backups, previous versions | Encrypted, mode 600 |
+| Settings file | Paths only, mode 600. Whoever can change it can make `kpx` open another database |
 | Key file created by `kpx init` | Mode 400 |
 | Master password | System keychain, only after `kpx login` or `kpx init --password` |
 | Rendered files, exported attachments | Plaintext, mode 600; delete them after use |

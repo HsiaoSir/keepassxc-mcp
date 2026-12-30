@@ -2,6 +2,31 @@
 
 What to change after an update. Everything not listed works as before.
 
+## The database must be chosen
+
+There is no default path any more, neither for the database nor for the key file.
+
+| Before | Now | What to do |
+|---|---|---|
+| Without `KPX_DB`, `~/Vaults/ai.kdbx` is used | It is an error that says how to choose one | `kpx config ~/Vaults/ai.kdbx`, with `--keyfile ~/.config/kpx/ai.key` if you use that key file |
+| Without `KPX_KEYFILE`, `~/.config/kpx/ai.key` is used if it exists | No key file is used | The same command, also if you set `KPX_DB` |
+| `kpx init` creates a key file at the default path | It needs a path and a way to unlock | `kpx init PATH --password`, or `--keyfile PATH` |
+
+If a file is at the former default path, the error shows the complete command. Nothing changes for you if `KPX_DB`, and `KPX_KEYFILE` if needed, are already set. The master password in the keychain stays valid.
+
+To avoid any interruption, write the file before you update; 1.1 ignores it:
+
+```sh
+mkdir -p ~/.config/kpx
+cat > ~/.config/kpx/config.json <<'END'
+{"database": "~/Vaults/ai.kdbx", "keyfile": "~/.config/kpx/ai.key"}
+END
+```
+
+Leave out `keyfile` if you do not use one. Check the result with `kpx doctor` after the update, and restart the MCP clients.
+
+`kpx locate` treats `kp://{Group/Title}` as an example in a document and no longer does so for its Chinese form.
+
 ## References and secrets
 
 | Before | Now | What to do |

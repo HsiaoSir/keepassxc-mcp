@@ -29,6 +29,15 @@
 - **A `#` that cannot be read stops the whole template**: the password with leftover text behind it would look like a valid value.
 - **New entries are created empty and then filled**: pykeepass cannot look up a title or user name with both kinds of quotes.
 
+## Settings
+- **There is no default database**: a fixed path suits only one person, and a guess could open the wrong file. The former path is only mentioned in the error, never used.
+- **The settings file is `~/.config/kpx/config.json` on every platform**: one path is easy to document and find. `XDG_CONFIG_HOME` is not read, because a program started from the desktop may not have the value the shell has, and the CLI and the server would then read different files.
+- **It is JSON**: Python reads and writes it without another package, and it has no comments that a rewrite would lose.
+- **Permissions are not read from it**: a file shared by all clients would give each of them the permissions meant for one.
+- **It describes one database**: when `KPX_DB` names another, the key file and backup folder in it are ignored.
+- **`kpx config` and `kpx init` are separate**: a mistyped path must not create a database, and choosing one must not change it.
+- **A server without valid settings starts with read-only tools that explain the problem**: clients do not show why a process ended.
+
 ## Unlocking
 - **The master password is kept by the `keyring` package**: the standard library cannot reach the macOS, Windows and Linux keychains.
 - **The key file is tried alone before the keychain**: databases with only a key file stay as fast as before and never cause a keychain prompt. With both, unlocking takes one more key derivation.
