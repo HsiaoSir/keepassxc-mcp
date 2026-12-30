@@ -1,5 +1,5 @@
 import asyncio
-import os
+import json
 import subprocess
 import sys
 
@@ -110,7 +110,8 @@ def test_only_one_process_creates_the_database(vault_env, monkeypatch):
                                   stderr=subprocess.PIPE, text=True) for _ in range(3)]
     outputs = [process.communicate(timeout=120) for process in processes]
     assert [process.returncode for process in processes] == [0, 0, 0], outputs
-    assert sum(os.environ["KPX_DB"] in output.split('"created"')[1] for output, _ in outputs) == 1
+    created = [json.loads(output)["created"] for output, _ in outputs]
+    assert sorted(len(files) for files in created) == [0, 0, 2]
     assert search()["count"] == 0
 
 
