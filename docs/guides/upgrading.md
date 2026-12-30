@@ -70,3 +70,18 @@ These apply only with `KPX_MCP_GROUPS`:
 |---|---|---|
 | A `{REF:…}` to an entry in another group is followed | It is not, and its target is not named | Add the group of the shared entry to `KPX_MCP_GROUPS`, or copy the value into an allowed entry |
 | Any `{REF:…}` can be written | Only one that names an allowed entry by identifier, `{REF:P@I:…}` | Use that form |
+
+## Results and exit codes
+
+| Before | Now | What to do |
+|---|---|---|
+| `kpx doctor` exits with 0 even if a check fails | It exits with 1; the output is the same, with `settings` added | In a script that only reads the output, allow the exit code |
+| `kpx lint` and `kp_lint` list `missing_notes`, `missing_tags` and `site_login_without_url` | Only `counts` has them, with a `hint` | `kpx lint --hygiene`, or `hygiene=true` over MCP |
+| `kpx host` leaves out `Shared`, `People`, `SSH Keys`, `PKI`, `External` and `Archive` | It searches every group | To keep it: `kpx config --host-skip-group Shared --host-skip-group People` and so on |
+| A file that is not UTF-8 is imported with damaged characters | The import stops and nothing is written | Name the `encoding` in the spec. Look for `�` in values imported with 1.1: `kpx search '�'` finds it in visible fields only |
+| `"tags": "ai-ok"` in an import spec becomes five tags | One tag | Correct entries imported that way with `kpx set REF --tag ai-ok` |
+| A tag with a comma or semicolon is split | It is an error | Give the tags as a list |
+| `backup` is always a path after an import or a change of several entries | It is `null` if nothing changed | Allow `null` |
+| An empty attribute is `null` | It is `""` | Allow both |
+
+New: `kpx groups` and `kp_groups` list the groups. Entries whose content does not change get no new version in their history, and the database is not written.

@@ -42,11 +42,13 @@ A plain string is a literal that is not secret. An object points to a value:
 N and k start at 1. Every object also accepts:
 
 - `"file"`: a file relative to `base`
+- `"encoding"`: the text encoding of the file, such as `cp1252`. Default: that of the whole spec, set next to `"base"`, otherwise `utf-8`
 - `"strip": true`: remove surrounding whitespace
 - `"contains"`: a non-secret anchor the line must contain; the import stops if lines have moved
 
 ## Other entry fields
 
+- `"tags"`: a list, or one string for a single tag
 - `"protected": [names]` stores attributes protected. Existing ones keep their protection unless listed in `"unprotected"`
 - `{"ref": "Shared/..."}`: store the username or password as a reference
 - Attachments: `{"file": ..}` or `{"name": .., "content": <locator>}`
@@ -54,5 +56,6 @@ N and k start at 1. Every object also accepts:
 
 ## Guarantees
 
-- Nothing is written until every value is found, and the database is backed up first
-- It can be repeated; each entry reports created, updated or unchanged
+- Nothing is written until every value is found. A file that does not fit its encoding stops the import
+- The database is backed up first, unless nothing changes
+- It can be repeated; each entry reports created, updated or unchanged. An unchanged one gets no new version in its history

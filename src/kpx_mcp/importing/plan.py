@@ -5,7 +5,7 @@ from typing import Any
 
 from kpx_mcp.entries.references import KP_URI_RE
 from kpx_mcp.errors import KpxError
-from kpx_mcp.importing.locators import resolve_locator, spec_file
+from kpx_mcp.importing.locators import Texts, read_text, resolve_locator, spec_file
 from kpx_mcp.integrations.ssh_agent.keeagent import KEEAGENT, keeagent_settings
 
 
@@ -18,7 +18,7 @@ class PlannedEntry:
     attachments: list[tuple[str, bytes]] = field(default_factory=list)
     protected: list[str] = field(default_factory=list)
     unprotected: list[str] = field(default_factory=list)
-    tags: list[str] | None = None
+    tags: str | list[str] | None = None
     expires: str | None = None
 
     def outline(self) -> dict:
@@ -29,21 +29,21 @@ class PlannedEntry:
 
 def read_plan(spec_path: Path) -> list[PlannedEntry]:
     try:
-        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec = json.loads(read_text(spec_path, "utf-8"))
     except json.JSONDecodeError as error:
         raise KpxError(f"{spec_path.name} is not valid JSON: line {error.lineno} column {error.colno}") from None
     if not isinstance(spec, dict) or not isinstance(spec.get("entries", []), list):
         raise KpxError(f"{spec_path.name}: expected an object with an \"entries\" list")
-    cache: dict[Path, str] = {}
+    cache: Texts = {}
     return [_plan_entry(spec, entry, position, cache) for position, entry in enumerate(spec.get("entries", []), 1)]
 
 
-def _plan_entry(spec: dict, entry: Any, position: int, cache: dict[Path, str]) -> PlannedEntry:
+def _plan_entry(spec: dict, entry: Any, position: int, cache: Texts) -> PlannedEntry:
     if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
         raise KpxError(f"entry {position} has no path")
     planned = PlannedEntry(path=entry["path"].strip("/"), tags=entry.get("tags"),
-                           protected=entry.get("protected") or [],
-                           unprotected=entry.get("unprotected") or [], expires=entry.get("expires"))
+                           protected=_names(entry, "protected"), unprotected=_names(entry, "unprotected"),
+                           expires=entry.get("expires"))
     for name in ("username", "password", "url", "notes"):
         value = entry.get(name)
         if isinstance(value, dict) and "ref" in value:
@@ -61,7 +61,12 @@ def _plan_entry(spec: dict, entry: Any, position: int, cache: dict[Path, str]) -
     return planned
 
 
-def _attachment(spec: dict, attachment: dict, cache: dict[Path, str]) -> tuple[str, bytes]:
+def _names(entry: dict, key: str) -> list[str]:
+    names = entry.get(key) or []
+    return [names] if isinstance(names, str) else names
+
+
+def _attachment(spec: dict, attachment: dict, cache: Texts) -> tuple[str, bytes]:
     if "content" in attachment:
         if not attachment.get("name"):
             raise KpxError("an attachment with content needs a name")

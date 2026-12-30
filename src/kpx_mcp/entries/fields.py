@@ -3,6 +3,7 @@ import uuid
 
 from pykeepass.entry import Entry
 
+from kpx_mcp.entries.attributes import attributes
 from kpx_mcp.entries.otp import totp_code
 from kpx_mcp.entries.references import REF_FIELD, REF_RE, entry_path, group_path
 from kpx_mcp.entries.scope import in_scope, is_limited
@@ -70,20 +71,11 @@ def field_references(e: Entry) -> dict:
     return out
 
 
-def attribute_names(e: Entry) -> list[str]:
-    return sorted(k for k in e.custom_properties.keys() if k != "otp")
-
-
 def safe_deref(e: Entry, field: str) -> str:
     try:
         return deref_field(e, field)
     except KpxError:
         return getattr(e, field) or ""
-
-
-def public_attribute_values(e: Entry) -> list[str]:
-    return [e.get_custom_property(k) or "" for k in attribute_names(e)
-            if not e.is_custom_property_protected(k)]
 
 
 def read_field(e: Entry, field: str | None) -> str:
@@ -95,7 +87,7 @@ def read_field(e: Entry, field: str | None) -> str:
     elif f.lower() == "totp":
         v = totp_code(e)["code"]
     else:
-        if f not in e.custom_properties:
+        v = attributes(e).get(f)
+        if v is None:
             raise KpxError(f"field not found on {entry_path(e)}: {f}")
-        v = e.get_custom_property(f)
     return v or ""

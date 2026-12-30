@@ -1,10 +1,11 @@
 import logging
+from functools import partial
 from typing import Any
 
 from pykeepass.exceptions import UnableToSendToRecycleBin
 
 from kpx_mcp.config import load_config
-from kpx_mcp.editing.changes import apply_edits, new_entry, protection_warnings
+from kpx_mcp.editing.changes import apply_edits, edit_with_history, new_entry, protection_warnings
 from kpx_mcp.entries.description import summary
 from kpx_mcp.entries.references import entry_path, existing_entry, find_entry, find_group, group_path, parse_ref
 from kpx_mcp.errors import KpxError
@@ -51,12 +52,10 @@ def set_entry(refs: str | list[str], **edits: Any) -> dict:
     with vault(write=True, c=c) as kp:
         targets = [find_entry(kp, r) for r in refs]
         for e in targets:
-            e.save_history()
-            changed = apply_edits(kp, e, **edits)
-            e.touch(modify=True)
+            changed = edit_with_history(e, partial(apply_edits, kp, e, **edits))
             results.append({"path": entry_path(e), "changed": changed,
                             **protection_warnings(e, edits.get("attributes"), edits.get("unprotected"))})
-        bpath = backup(c, "bulk-set") if len(refs) > 1 else None
+        bpath = backup(c, "bulk-set") if len(refs) > 1 and any(r["changed"] for r in results) else None
     for r in results:
         logger.info("set", extra=details(target=r["path"], fields=r["changed"], backup=bpath))
     return {"updated": results, "backup": bpath}

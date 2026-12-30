@@ -6,7 +6,7 @@ from kpx_mcp.config import load_config
 from kpx_mcp.editing.entries import add_entry
 from kpx_mcp.mcp_server import create_server
 
-READ = {"kp_search", "kp_get_entry", "kp_host", "kp_lint"}
+READ = {"kp_search", "kp_groups", "kp_get_entry", "kp_host", "kp_lint"}
 WRITE = {"kp_add", "kp_set", "kp_delete"}
 REVEAL = {"kp_get_secret", "kp_totp", "kp_ssh_add"}
 WRITE_FILES = {"kp_attachment_import", "kp_import_spec"}

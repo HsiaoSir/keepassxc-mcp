@@ -6,6 +6,19 @@ from typing import Any
 from kpx_mcp.errors import KpxError
 from kpx_mcp.storage.file_access import allowed_path
 
+type Texts = dict[tuple[Path, str], str]
+
+
+def read_text(path: Path, encoding: str) -> str:
+    try:
+        return path.read_text(encoding=encoding)
+    except UnicodeError as error:
+        where = f" at byte {error.start}" if isinstance(error, UnicodeDecodeError) else ""
+        raise KpxError(f"{path.name} is not valid {encoding}{where}; nothing was imported. Save it as UTF-8, or name "
+                       'the encoding of a source file with "encoding"') from None
+    except (LookupError, TypeError):
+        raise KpxError(f"unknown text encoding {encoding!r}") from None
+
 
 def spec_file(spec: dict, loc: dict) -> Path:
     f = loc.get("file") or spec.get("file")
@@ -17,14 +30,14 @@ def spec_file(spec: dict, loc: dict) -> Path:
     return allowed_path(p)
 
 
-def resolve_locator(spec: dict, loc: Any, cache: dict[Path, str]) -> str:
+def resolve_locator(spec: dict, loc: Any, cache: Texts) -> str:
     v = _resolve_locator(spec, loc, cache)
     if isinstance(loc, dict) and loc.get("strip"):
         v = v.strip()
     return v
 
 
-def _resolve_locator(spec: dict, loc: Any, cache: dict[Path, str]) -> str:
+def _resolve_locator(spec: dict, loc: Any, cache: Texts) -> str:
     if loc is None:
         return ""
     if isinstance(loc, str):
@@ -32,11 +45,12 @@ def _resolve_locator(spec: dict, loc: Any, cache: dict[Path, str]) -> str:
     if "literal" in loc:
         return str(loc["literal"])
     p = spec_file(spec, loc)
-    if p not in cache:
+    encoding = loc.get("encoding") or spec.get("encoding") or "utf-8"
+    if (p, encoding) not in cache:
         if not p.is_file():
             raise KpxError(f"file not found: {p}")
-        cache[p] = p.read_text(encoding="utf-8", errors="replace")
-    text = cache[p]
+        cache[p, encoding] = read_text(p, encoding)
+    text = cache[p, encoding]
     where = p.name
     if loc.get("whole"):
         return text
