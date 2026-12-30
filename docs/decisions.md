@@ -5,6 +5,9 @@
 - **Tools that are not allowed are not registered**: a refused tool still invites the agent to try.
 - **`kp_locate` needs the reveal permission**: comparing a file of guesses with stored values can confirm a weak password.
 - **`kp_render_env`, `kp_attachment_export` and `kp_ssh_add` need the reveal permission**: they hand out the value by another route.
+- **`--env` and `--askpass` refuse anything but a reference, without repeating it**: a password typed there by mistake must not reach the screen or the log.
+- **A changed attribute keeps its protection**: rotating a key must not make it searchable.
+- **Child processes do not receive `KPX_PASSWORD`**: a command needs the values it was given, not the whole database.
 - **An entry outside the allowed groups is reported as not found**: a different message would confirm that it exists.
 - **`KPX_MCP_GROUPS` set without a group is an error**: it must never fall back to all groups.
 - **`kpx run` has no MCP tool**: command output could print the value into the chat.
@@ -14,6 +17,12 @@
 - **Exports and rendered files are written atomically with mode 600**.
 - **A username that refers to a password is shown as the raw reference**: otherwise a search would leak the password of another entry, like the reference injection fixed in KeePassXC 2.8.0.
 - **KDBX is read directly, not through the KeePassXC browser protocol**: that protocol looks up by URL and needs the unlocked desktop app, which does not suit scripts and host-based entries.
+
+## References
+- **Results identify entries by UUID**: KeePassXC allows equal titles, empty ones, and `/` or `}` in them, so a path can be missing or mean several entries.
+- **An ambiguous path is an error**: the first match may be the wrong entry to delete.
+- **A `#` that cannot be read stops the whole template**: the password with leftover text behind it would look like a valid value.
+- **New entries are created empty and then filled**: pykeepass cannot look up a title or user name with both kinds of quotes.
 
 ## Unlocking
 - **The master password is kept by the `keyring` package**: the standard library cannot reach the macOS, Windows and Linux keychains.

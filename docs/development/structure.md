@@ -11,8 +11,9 @@ src/kpx_mcp/
   injection/                hands values to files, commands and ssh-agent
   storage/                  opening, locking, safe saving and backing up, credentials, private files
   integrations/keychain.py  system keychain
+  integrations/process.py   environment of child processes
   integrations/ssh_agent/   ssh-add and KeeAgent settings
-  entries/                  references, group scope, fields, TOTP, password generation; works on an open database
+  entries/                  references, group scope, fields, secret names, TOTP, password generation; works on an open database
   config.py errors.py log.py
 tests/
   unit/                     no database
@@ -21,7 +22,7 @@ docs/
   README.md                 index
   assets/                   README images
   SECURITY.md               protection and reporting
-  guides/                   queries, commands, layout, import, troubleshooting
+  guides/                   queries, commands, layout, import, upgrading, troubleshooting
   development/              structure, tech stack
   issues/                   open issues, lessons
   decisions.md              reasons
@@ -42,7 +43,8 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
 - Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
 - A new external system goes into `integrations/`
-- Commands, tool names and parameters stay backward compatible
+- Child processes get their environment from `child_environment`, which leaves out the master password
+- Commands, tool names and parameters stay backward compatible; list every exception in `docs/guides/upgrading.md`
 - The Python package uses underscores; other files and folders use lower case with hyphens
 - Split a folder with more than about 15 files or mixed duties; create no empty ones
 - The root holds only READMEs, the license, agent instructions and files that tools require there

@@ -42,10 +42,30 @@ def _kv(items: list[str] | None) -> dict[str, str] | None:
     return out
 
 
-def _stdin_value(v: str | None) -> str | None:
-    if v == "-":
-        return sys.stdin.read().rstrip("\n")
-    return v
+def _hidden_values(a: argparse.Namespace) -> dict[str, str]:
+    wanted = [name for name in ("password", "otp") if getattr(a, name) == "-"]
+    wanted += [f"attribute {k}" for k in a.secret_attr]
+    if not wanted:
+        return {}
+    if sys.stdin.isatty():
+        values = [getpass.getpass(f"{name}: ") for name in wanted]
+    else:
+        text = sys.stdin.read().rstrip("\n")
+        values = [text] if len(wanted) == 1 else text.split("\n")
+    if len(values) != len(wanted) or not all(values):
+        raise KpxError(f"expected on stdin, one per line: {', '.join(wanted)}")
+    return dict(zip(wanted, values, strict=True))
+
+
+def _edits(a: argparse.Namespace) -> dict:
+    hidden = _hidden_values(a)
+    attributes = _kv(a.attr) or {}
+    if repeated := set(attributes) & set(a.secret_attr):
+        raise KpxError(f"given with both --attr and --secret-attr: {', '.join(sorted(repeated))}")
+    attributes |= {k: hidden[f"attribute {k}"] for k in a.secret_attr}
+    return dict(username=a.username, password=hidden.get("password", a.password), generate=a.generate, url=a.url,
+                notes=a.notes, tags=a.tags, attributes=attributes, protected=[*(a.protect or []), *a.secret_attr],
+                otp=hidden.get("otp", a.otp))
 
 
 def _master_password(from_stdin: bool, repeat: bool = False) -> str:
@@ -89,14 +109,17 @@ def build() -> argparse.ArgumentParser:
 
     def edit_args(s: argparse.ArgumentParser) -> None:
         s.add_argument("--username")
-        s.add_argument("--password", help="'-' reads from stdin")
+        s.add_argument("--password", help="'-' asks for it, or reads it from stdin")
         s.add_argument("--generate", type=int, metavar="LEN")
         s.add_argument("--url")
         s.add_argument("--notes")
         s.add_argument("--tag", action="append", dest="tags")
-        s.add_argument("--attr", action="append", metavar="NAME=VALUE")
+        s.add_argument("--attr", action="append", metavar="NAME=VALUE",
+                       help="not for secrets: other programs can see the command line")
+        s.add_argument("--secret-attr", action="append", metavar="NAME", default=[],
+                       help="protected attribute whose value is asked for, or read from stdin")
         s.add_argument("--protect", action="append", metavar="NAME")
-        s.add_argument("--otp", help="otpauth:// URI or base32 secret")
+        s.add_argument("--otp", help="otpauth:// URI or base32 secret; '-' asks for it, or reads it from stdin")
 
     s = sp.add_parser("add", help="create an entry at Group/Title")
     s.add_argument("path")
@@ -109,6 +132,7 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("--add-tag", action="append")
     s.add_argument("--remove-tag", action="append")
     s.add_argument("--del-attr", action="append")
+    s.add_argument("--unprotect", action="append", metavar="NAME", help="stop protecting an attribute")
     s.add_argument("--move-to")
 
     s = sp.add_parser("rm", help="delete entries (Recycle Bin unless --permanent)")
@@ -194,16 +218,11 @@ def run(a: argparse.Namespace) -> object:
             sys.stdout.write(r["value"] + ("\n" if sys.stdout.isatty() else ""))
             return None
         return r
-    common = dict(username=a.username, password=_stdin_value(a.password) if c in ("add", "set") else None,
-                  generate=a.generate, url=a.url, notes=a.notes, tags=a.tags,
-                  attributes=_kv(a.attr), protected=a.protect, otp=a.otp) if c in ("add", "set") else {}
     if c == "add":
-        if common["username"] is None:
-            common["username"] = ""
-        return add_entry(a.path, **common)
+        return add_entry(a.path, **_edits(a))
     if c == "set":
         return set_entry(a.refs, title=a.title, add_tags=a.add_tag, remove_tags=a.remove_tag,
-                              delete_attributes=a.del_attr, move_to=a.move_to, **common)
+                              delete_attributes=a.del_attr, move_to=a.move_to, unprotected=a.unprotect, **_edits(a))
     if c == "rm":
         return delete(a.refs, permanent=a.permanent, group=a.group)
     if c == "totp":

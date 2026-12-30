@@ -1,16 +1,18 @@
 import pyotp
 from pykeepass import PyKeePass
 from pykeepass.entry import Entry
+from pykeepass.group import Group
 
 from kpx_mcp.entries.fields import STD_FIELDS
 from kpx_mcp.entries.passwords import generate_password
 from kpx_mcp.entries.references import find_group
+from kpx_mcp.entries.secret_names import is_secret_name
 from kpx_mcp.errors import KpxError
 
 
 def apply_edits(kp: PyKeePass, e: Entry, *, title=None, username=None, password=None, url=None,
            notes=None, tags=None, add_tags=None, remove_tags=None, attributes=None,
-           protected=None, delete_attributes=None, otp=None, generate=None,
+           protected=None, unprotected=None, delete_attributes=None, otp=None, generate=None,
            move_to=None) -> list[str]:
     changed = []
     if generate:
@@ -34,14 +36,17 @@ def apply_edits(kp: PyKeePass, e: Entry, *, title=None, username=None, password=
     if new != cur:
         e.tags = new
         changed.append("tags")
-    prot = set(protected or [])
-    for k, v in (attributes or {}).items():
+    protections = _requested_protections(e, attributes or {}, protected or [], unprotected or [])
+    for k, v in {**{k: e.get_custom_property(k) for k in protections if k in e.custom_properties},
+                 **(attributes or {})}.items():
         if k in STD_FIELDS or k == "otp":
             raise KpxError(f"'{k}' is a standard field, not a custom attribute")
-        if (k in e.custom_properties and e.get_custom_property(k) == str(v)
-                and e.is_custom_property_protected(k) == (k in prot)):
+        exists = k in e.custom_properties
+        was_protected = exists and e.is_custom_property_protected(k)
+        protect = protections.get(k, was_protected)
+        if exists and e.get_custom_property(k) == str(v) and was_protected == protect:
             continue
-        e.set_custom_property(k, str(v), protect=k in prot)
+        e.set_custom_property(k, str(v), protect=protect)
         changed.append(f"attr:{k}")
     for k in delete_attributes or []:
         if k in e.custom_properties:
@@ -51,3 +56,28 @@ def apply_edits(kp: PyKeePass, e: Entry, *, title=None, username=None, password=
         kp.move_entry(e, find_group(kp, move_to, create=True))
         changed.append("group")
     return changed
+
+
+def _requested_protections(e: Entry, attributes: dict, protected: list[str], unprotected: list[str]) -> dict[str, bool]:
+    if both := set(protected) & set(unprotected):
+        raise KpxError(f"both protected and unprotected: {', '.join(sorted(both))}")
+    requested = {k: True for k in protected} | {k: False for k in unprotected}
+    for k in requested:
+        if k not in attributes and k not in e.custom_properties:
+            raise KpxError(f"no attribute '{k}' to protect or unprotect")
+    return requested
+
+
+def protection_warnings(e: Entry, attributes: dict[str, str] | None, unprotected: list[str] | None = None) -> dict:
+    exposed = [k for k in attributes or {} if k in e.custom_properties and not e.is_custom_property_protected(k)
+               and k not in (unprotected or []) and is_secret_name(k)]
+    if not exposed:
+        return {}
+    return {"warnings": [f"attribute '{k}' looks like a secret but is not protected, so every search can show it; "
+                         "protect it, or list it as unprotected if it is not a secret" for k in exposed]}
+
+
+def new_entry(kp: PyKeePass, group: Group, title: str) -> Entry:
+    e = kp.add_entry(group, "", "", "", force_creation=True)
+    e.title = title
+    return e

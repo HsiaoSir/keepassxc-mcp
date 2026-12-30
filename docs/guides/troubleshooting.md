@@ -19,6 +19,8 @@
 | `vault changed on disk …` | Another program saved the database in the meantime and nothing was saved. Retry |
 | `… failed verification …` | The new version could not be read back and nothing was saved. Report it |
 | `vault is KDBX 3 …` | In KeePassXC, save the database as KDBX 4 |
+| `… entries match …` | Several entries have this path. Use one of the listed `uuid:` identifiers |
+| `cannot read the reference …` | The name after `#` or a brace is missing. Write names with spaces as `#{Field name}` |
 | An MCP tool is missing | It is not allowed, see [Settings](commands.md#settings) |
 
 An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server.
