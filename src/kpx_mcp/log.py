@@ -97,7 +97,8 @@ def configure(config: Config) -> None:
         keyfile=str(config.keyfile) if config.keyfile else None, password_set=config.password is not None,
         backup_dir=str(config.backup_dir), log_level=config.log_level,
         log_retention_days=config.log_retention_days, mcp_write=config.mcp_write,
-        mcp_reveal=config.mcp_reveal, mcp_groups=config.mcp_groups))
+        mcp_reveal=config.mcp_reveal, mcp_groups=config.mcp_groups,
+        mcp_file_dirs=[str(directory) for directory in config.mcp_file_dirs]))
 
 
 def new_request_id() -> str:

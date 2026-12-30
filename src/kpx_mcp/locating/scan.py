@@ -19,6 +19,7 @@ from kpx_mcp.locating.patterns import (
 )
 from kpx_mcp.locating.value_index import digest, value_index
 from kpx_mcp.log import details
+from kpx_mcp.storage.file_access import allowed_path, is_allowed
 from kpx_mcp.storage.vault import vault
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def locate(paths: list[str] | str, recursive: bool = False, min_len: int = 8,
 def _expand(paths: list[str], recursive: bool) -> list[Path]:
     files: list[Path] = []
     for p in paths:
-        path = Path(p).expanduser()
+        path = allowed_path(p)
         if path.is_dir():
             children = path.rglob("*") if recursive else path.iterdir()
             files += sorted(x for x in children if x.is_file() and x.name not in SKIPPED_FILES
@@ -59,6 +60,8 @@ def _expand(paths: list[str], recursive: bool) -> list[Path]:
 
 
 def _locate_file(f: Path, index: dict[str, list[str]], kp: PyKeePass, min_len: int) -> dict:
+    if not is_allowed(f):
+        return {"file": str(f), "status": "skipped-not-allowed"}
     if f.stat().st_size > MAX_BYTES:
         return {"file": str(f), "status": "skipped-large"}
     data = f.read_bytes()

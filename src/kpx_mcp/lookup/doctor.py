@@ -90,4 +90,5 @@ def _ssh_agent() -> str:
 def _mcp_access(c: Config) -> str:
     return (f"{'read and write' if c.mcp_write else 'read-only'}, "
             f"values {'visible' if c.mcp_reveal else 'hidden'}, "
-            f"groups: {', '.join(c.mcp_groups) or 'all'}")
+            f"groups: {', '.join(c.mcp_groups) or 'all'}"
+            + (f", files in: {', '.join(str(d) for d in c.mcp_file_dirs)}" if c.mcp_files else ""))

@@ -9,7 +9,7 @@ src/kpx_mcp/
   importing/                bulk import from a locator spec
   locating/                 whether file contents are already stored
   injection/                hands values to files, commands and ssh-agent
-  storage/                  opening, locking, safe saving and backing up, credentials, private files
+  storage/                  opening, locking, safe saving and backing up, credentials, private files, limits for files over MCP
   integrations/keychain.py  system keychain
   integrations/process.py   environment of child processes
   integrations/ssh_agent/   ssh-add and KeeAgent settings
@@ -42,6 +42,7 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 - Entry points do not touch the database, `entries/` opens no files
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
 - Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
+- Every path that an MCP tool receives goes through `allowed_path`
 - A new external system goes into `integrations/`
 - Child processes get their environment from `child_environment`, which leaves out the master password
 - Commands, tool names and parameters stay backward compatible; list every exception in `docs/guides/upgrading.md`

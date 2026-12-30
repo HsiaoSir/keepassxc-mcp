@@ -81,8 +81,9 @@ claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
 | 設定 | AI 可以 |
 |---|---|
 | *不設定* | 查詢條目：標題、帳號、網址、備註與 tag |
-| `KPX_MCP_REVEAL=1` | 另可讀取密碼、TOTP 與附件 |
+| `KPX_MCP_REVEAL=1` | 另可讀取密碼與 TOTP |
 | `KPX_MCP_WRITE=1` | 另可新增、修改、刪除條目 |
+| `KPX_MCP_FILES=1` 加上 `KPX_MCP_FILE_DIRS=/path/to/project` | 另可使用檔案，只限這些資料夾：套用範本、匯入、匯出 |
 | `KPX_MCP_GROUPS=Work,Lab` | 以上操作只限這些群組 |
 
 > [!IMPORTANT]
@@ -93,7 +94,7 @@ claude mcp add -s user keepassxc -e KPX_DB="$KPX_DB" -- kpx-mcp
 ```sh
 kpx search github                                                       # 查詢條目
 kpx run --env TOKEN='kp://{Web/GitHub}#API_TOKEN' -- ./deploy.sh        # 使用密碼
-kpx render app.env.tpl app.env                                          # 套用範本
+kpx render app.env.tpl app.env --format shell                           # 套用範本
 kpx host web-1                                                          # 查主機的登入帳號
 kpx lint                                                                # 檢查失效參照、重複與過期的密碼
 ```

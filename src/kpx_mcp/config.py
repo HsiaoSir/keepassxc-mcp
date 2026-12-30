@@ -23,6 +23,8 @@ class Config:
     mcp_write: bool
     mcp_reveal: bool
     mcp_groups: tuple[str, ...]
+    mcp_files: bool
+    mcp_file_dirs: tuple[Path, ...]
 
     @classmethod
     def from_env(cls) -> Self:
@@ -45,6 +47,8 @@ class Config:
             mcp_write=_switch("KPX_MCP_WRITE"),
             mcp_reveal=_switch("KPX_MCP_REVEAL"),
             mcp_groups=_group_paths("KPX_MCP_GROUPS"),
+            mcp_files=(files := _switch("KPX_MCP_FILES")),
+            mcp_file_dirs=_directories("KPX_MCP_FILE_DIRS") if files else (),
         )
 
 
@@ -77,6 +81,14 @@ def _group_paths(name: str) -> tuple[str, ...]:
     if not groups:
         raise KpxError(f"{name} is set but names no group")
     return groups
+
+
+def _directories(name: str) -> tuple[Path, ...]:
+    directories = tuple(Path(item.strip()).expanduser() for item in os.environ.get(name, "").split(os.pathsep)
+                        if item.strip())
+    if not directories or not all(directory.is_absolute() for directory in directories):
+        raise KpxError(f"KPX_MCP_FILES needs {name}: absolute directories separated by '{os.pathsep}'")
+    return directories
 
 
 def load_config() -> Config:

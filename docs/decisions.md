@@ -9,7 +9,12 @@
 - **A changed attribute keeps its protection**: rotating a key must not make it searchable.
 - **Child processes do not receive `KPX_PASSWORD`**: a command needs the values it was given, not the whole database.
 - **An entry outside the allowed groups is reported as not found**: a different message would confirm that it exists.
-- **`KPX_MCP_GROUPS` set without a group is an error**: it must never fall back to all groups.
+- **`KPX_MCP_GROUPS` set without a group is an error**: it must never fall back to all groups. `KPX_MCP_FILES` without a directory is one for the same reason.
+- **File tools need a permission and a directory**: either permission alone would let an agent without a shell read or replace any file of the user.
+- **The database and its files are refused in every directory**: a rendered file must not replace the database or its lock.
+- **References out of the allowed groups are neither followed nor written**: otherwise an agent could link to an entry it cannot see and read it through the link. Other forms than `{REF:x@I:…}` are refused, because KeePassXC would resolve them.
+- **An `.env` file without a format takes only harmless values**: the reader is unknown, and a shell would run parts of the password.
+- **The `dotenv` format refuses characters instead of escaping them**: python-dotenv replaces `${…}` inside single quotes, and the readers unescape backslashes and quotes differently.
 - **`kpx run` has no MCP tool**: command output could print the value into the chat.
 - **The askpass helper of `run` holds no value**: it reads the child's environment and is deleted afterwards.
 - **SSH keys and passphrases never touch the disk**: the key goes through stdin, the passphrase through a temporary `SSH_ASKPASS` and the environment.

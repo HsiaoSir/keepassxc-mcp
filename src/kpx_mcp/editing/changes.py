@@ -3,7 +3,7 @@ from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 from pykeepass.group import Group
 
-from kpx_mcp.entries.fields import STD_FIELDS
+from kpx_mcp.entries.fields import STD_FIELDS, reject_hidden_references
 from kpx_mcp.entries.passwords import generate_password
 from kpx_mcp.entries.references import find_group
 from kpx_mcp.entries.secret_names import is_secret_name
@@ -15,6 +15,8 @@ def apply_edits(kp: PyKeePass, e: Entry, *, title=None, username=None, password=
            protected=None, unprotected=None, delete_attributes=None, otp=None, generate=None,
            move_to=None) -> list[str]:
     changed = []
+    for value in (title, username, password, url, notes, otp, *(attributes or {}).values()):
+        reject_hidden_references(e, str(value or ""))
     if generate:
         password = generate_password(int(generate))
     for name, val in (("title", title), ("username", username), ("password", password),
