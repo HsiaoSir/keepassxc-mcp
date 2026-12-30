@@ -19,6 +19,7 @@ tests/
   integration/              temporary database and in-memory keychain
 docs/
   README.md                 index
+  assets/                   README images
   SECURITY.md               protection and reporting
   guides/                   queries, commands, layout, import, troubleshooting
   development/              structure, tech stack

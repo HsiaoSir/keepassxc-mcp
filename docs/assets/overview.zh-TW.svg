@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" role="img" aria-label="keepassxc-mcp 運作方式">
+<title>keepassxc-mcp 運作方式</title>
+<defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9198a1"/></marker><marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#3fb950"/></marker></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}.h{font-size:18px;font-weight:600;fill:#f0f6fc;text-anchor:middle}.s{font-size:14px;fill:#9198a1;text-anchor:middle}.l{font-size:13px;text-anchor:middle}.k{font-size:15px;fill:#d1d7e0}</style>
+<rect x="1" y="1" width="998" height="398" rx="16" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<rect x="32" y="52" width="170" height="76" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/><text x="117.0" y="86.0" class="h">AI agent</text><text x="117.0" y="110.0" class="s">透過 MCP</text>
+<rect x="32" y="184" width="170" height="76" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/><text x="117.0" y="218.0" class="h">你的終端機</text><text x="117.0" y="242.0" class="s">kpx 指令</text>
+<rect x="380" y="52" width="240" height="208" rx="14" fill="#12261e" stroke="#3fb950" stroke-width="2"/>
+<text x="500" y="92" class="h" style="font-size:21px">keepassxc-mcp</text>
+<path d="M407 137 l4 4 l8 -9" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="142" class="k">預設唯讀</text><path d="M407 167 l4 4 l8 -9" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="172" class="k">預設隱藏密碼</text><path d="M407 197 l4 4 l8 -9" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="202" class="k">每次存取都有紀錄</text>
+<rect x="798" y="118" width="170" height="76" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/><text x="883.0" y="152.0" class="h">你的 .kdbx 檔</text><text x="883.0" y="176.0" class="s">只留在你的電腦</text>
+<rect x="380" y="306" width="240" height="66" rx="12" fill="#151b23" stroke="#3fb950" stroke-width="1.5"/><text x="500.0" y="335.0" class="h">單一指令</text><text x="500.0" y="359.0" class="s">kpx run -- ./deploy.sh</text>
+<path d="M204 90H376" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#g)"/><text x="290" y="78" class="l" fill="#9198a1">查詢條目，看不到密碼</text>
+<path d="M204 222H376" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#g)"/><text x="290" y="210" class="l" fill="#9198a1">要求執行</text>
+<path d="M622 156H794" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#g)"/><text x="708" y="144" class="l" fill="#9198a1">解鎖</text>
+<path d="M500 262V302" fill="none" stroke="#3fb950" stroke-width="2" marker-end="url(#n)"/><text x="0" y="0" class="l" fill="#3fb950"></text>
+<text x="516" y="288" class="l" fill="#3fb950" style="text-anchor:start">密碼只放進它的環境變數</text>
+</svg>
