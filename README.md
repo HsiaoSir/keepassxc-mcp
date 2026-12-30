@@ -81,8 +81,9 @@ Set these in the environment of the MCP server:
 | Setting | The agent can |
 |---|---|
 | *none* | Search entries: titles, usernames, URLs, notes and tags |
-| `KPX_MCP_REVEAL=1` | Also read passwords, TOTP codes and attachments |
+| `KPX_MCP_REVEAL=1` | Also read passwords and TOTP codes |
 | `KPX_MCP_WRITE=1` | Also add, change and delete entries |
+| `KPX_MCP_FILES=1` and `KPX_MCP_FILE_DIRS=/path/to/project` | Also use files, only in these directories: render templates, import, export |
 | `KPX_MCP_GROUPS=Work,Lab` | Do any of this only in these groups |
 
 > [!IMPORTANT]
@@ -93,7 +94,7 @@ Set these in the environment of the MCP server:
 ```sh
 kpx search github                                                       # find entries
 kpx run --env TOKEN='kp://{Web/GitHub}#API_TOKEN' -- ./deploy.sh        # use a value
-kpx render app.env.tpl app.env                                          # fill a template
+kpx render app.env.tpl app.env --format shell                           # fill a template
 kpx host web-1                                                          # find the logins of a host
 kpx lint                                                                # broken references, reused and expired secrets
 ```

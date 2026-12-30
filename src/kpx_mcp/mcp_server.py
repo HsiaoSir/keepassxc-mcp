@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -23,54 +23,59 @@ from kpx_mcp.lookup.hosts import host
 from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
 from kpx_mcp.lookup.search import search
+from kpx_mcp.storage.file_access import files_limited_by
 
 logger = logging.getLogger(__name__)
 
 RO = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 RW = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
-DEL = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
 
 
 class Permission(StrEnum):
-    READ = "always"
     WRITE = "KPX_MCP_WRITE"
     REVEAL = "KPX_MCP_REVEAL"
+    FILES = "KPX_MCP_FILES"
 
 
 @dataclass(frozen=True)
 class Tool:
     function: Callable[..., Any]
     annotations: ToolAnnotations
-    permission: Permission
+    permissions: frozenset[Permission]
 
 
 TOOLS: list[Tool] = []
 
 
-def tool(annotations: ToolAnnotations, permission: Permission = Permission.READ) -> Callable[..., Any]:
+def tool(annotations: ToolAnnotations, *permissions: Permission) -> Callable[..., Any]:
     def register(fn: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(fn)
         def inner(*a, **kw):
             request_id = new_request_id()
             try:
-                with request("mcp", fn.__name__, request_id), limited_to(load_config().mcp_groups):
-                    return fn(*a, **kw)
+                with request("mcp", fn.__name__, request_id):
+                    config = load_config()
+                    with limited_to(config.mcp_groups), files_limited_by(config):
+                        return fn(*a, **kw)
             except Exception as e:
                 raise ToolError(f"{describe_error(e)} (request_id {request_id})") from None
-        TOOLS.append(Tool(inner, annotations, permission))
+        TOOLS.append(Tool(inner, annotations, frozenset(permissions)))
         return inner
     return register
 
 
 def create_server(config: Config) -> MCPServer:
-    granted = {Permission.READ}
+    granted = set()
     if config.mcp_write:
         granted.add(Permission.WRITE)
     if config.mcp_reveal:
         granted.add(Permission.REVEAL)
+    if config.mcp_files:
+        granted.add(Permission.FILES)
     server = MCPServer("keepassxc", instructions=_instructions(config))
     for item in TOOLS:
-        if item.permission in granted:
+        if item.permissions <= granted:
             server.add_tool(item.function, annotations=item.annotations)
     return server
 
@@ -82,11 +87,13 @@ def _instructions(config: Config) -> str:
         "'Group/Sub/Title' and 'kp://{Group/Title}#FIELD' also work, unless several entries share that path. "
         "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name "
         "or ssh alias, kp_search for keywords, then pass the returned ref to the next tool. "
-        "kp_search and kp_get_entry never return secret values. "
+        "Passwords, protected attributes and OTP secrets are masked in search results and entries; notes and "
+        "unprotected attributes are shown as they are. "
         "Every operation is logged without values. "
     )
     if config.mcp_reveal:
-        text += "Use kp_get_secret, kp_totp or kp_render_env only when a secret is needed. "
+        text += ("kp_get_entry shows secret values only with reveal=true. "
+                 "Use that, kp_get_secret or kp_totp only when a secret is needed. ")
     else:
         text += ("Secret values are not available here. When a command needs one, give the user a "
                  "'kpx run --env NAME=kp://{Group/Title} -- command' line to run. ")
@@ -94,6 +101,9 @@ def _instructions(config: Config) -> str:
         text += "Deletes and multi-entry edits are backed up first. "
     else:
         text += "The vault is read-only here. "
+    if config.mcp_files:
+        directories = ", ".join(str(directory) for directory in config.mcp_file_dirs)
+        text += f"Files can be read and written only by absolute path in: {directories}. "
     if config.mcp_groups:
         text += "Only some groups are visible; an entry outside them is reported as not found. "
     return text.strip()
@@ -102,12 +112,13 @@ def _instructions(config: Config) -> str:
 @tool(RO)
 def kp_search(query: str = "", group: str | None = None, tag: str | None = None,
               regex: bool = False, limit: int = 100) -> dict[str, Any]:
-    """Find entries. Matches title, username, URL, notes, tags and attribute names
-    (case-insensitive; never secret values). Several words may match in different
+    """Find entries. Matches title, username, URL, notes, tags, attribute names and
+    unprotected attribute values (case-insensitive); passwords and protected
+    attributes are neither searched nor returned. Several words may match in different
     fields; whole-phrase matches come first. total > count means more matches exist.
-    Optional group path, exact tag, regex.
-    Recycle Bin is skipped. Returns path, ref (pass it to other tools), uuid, username, url, tags, attribute and
-    attachment names, has_password, has_totp."""
+    Optional group path, exact tag, regex. Recycle Bin is skipped. Returns path, ref
+    (pass it to other tools), uuid, username, url, tags, attribute and attachment
+    names, has_password, has_totp."""
     return search(query, group=group, tag=tag, regex=regex, limit=limit)
 
 
@@ -144,7 +155,7 @@ def kp_add(path: str, username: str = "", password: str | None = None,
                           generate=generate)
 
 
-@tool(RW, Permission.WRITE)
+@tool(DESTRUCTIVE, Permission.WRITE)
 def kp_set(refs: list[str], title: str | None = None, username: str | None = None,
            password: str | None = None, generate: int | None = None, url: str | None = None,
            notes: str | None = None, tags: list[str] | None = None,
@@ -165,7 +176,7 @@ def kp_set(refs: list[str], title: str | None = None, username: str | None = Non
                           move_to=move_to)
 
 
-@tool(DEL, Permission.WRITE)
+@tool(DESTRUCTIVE, Permission.WRITE)
 def kp_delete(refs: list[str], permanent: bool = False, group: bool = False) -> dict[str, Any]:
     """Delete entries (or groups with group=true). Backs up the vault with a
     timestamp first. Default moves to the Recycle Bin; permanent=true removes."""
@@ -178,7 +189,7 @@ def kp_totp(ref: str) -> dict[str, Any]:
     return totp(ref)
 
 
-@tool(RW, Permission.WRITE)
+@tool(DESTRUCTIVE, Permission.WRITE, Permission.FILES)
 def kp_attachment_import(ref: str, file_path: str, name: str | None = None,
                          replace: bool = False) -> dict[str, Any]:
     """Attach a local file to an entry (name defaults to the file name). The
@@ -186,7 +197,7 @@ def kp_attachment_import(ref: str, file_path: str, name: str | None = None,
     return attachment_import(ref, file_path, name=name, replace=replace)
 
 
-@tool(RW, Permission.REVEAL)
+@tool(DESTRUCTIVE, Permission.REVEAL, Permission.FILES)
 def kp_attachment_export(ref: str, dest_path: str, name: str | None = None,
                          overwrite: bool = False) -> dict[str, Any]:
     """Write an entry's attachment to dest_path (a file or a directory) with mode
@@ -204,14 +215,19 @@ def kp_ssh_add(ref: str, attachment: str | None = None, attribute: str | None = 
                         lifetime=lifetime, confirm=confirm)
 
 
-@tool(RW, Permission.REVEAL)
+@tool(DESTRUCTIVE, Permission.REVEAL, Permission.FILES)
 def kp_render_env(output_path: str, template_path: str | None = None,
-                  template: str | None = None, overwrite: bool = True) -> dict[str, Any]:
-    """Render a template (file or inline text) replacing every
-    kp://{Group/Title}, returned ref, #FIELD or #{Field name} added, with its value; write output_path with mode 600.
-    Returns the references used, not their values."""
+                  template: str | None = None, overwrite: bool = False,
+                  format: Literal["raw", "shell", "dotenv"] | None = None) -> dict[str, Any]:
+    """Render a template (file or inline text): every kp:// reference (a returned ref
+    or kp://{Group/Title}, with #FIELD or #{Field name} if needed) becomes its value.
+    Writes output_path with mode 600 and fails if it exists, unless overwrite=true.
+    format: shell for a file that sh, bash or zsh sources; dotenv for dotenv
+    libraries; both need NAME=reference lines. raw inserts values as they are, for
+    other files. Without format, a .env file takes only values without special
+    characters. Returns the references used, not their values."""
     return render_env(output_path, template_path=template_path, template=template,
-                           overwrite=overwrite)
+                           overwrite=overwrite, format=format)
 
 
 @tool(RO)
@@ -219,8 +235,8 @@ def kp_host(query: str, site: str | None = None) -> dict[str, Any]:
     """Find a host by name, IP, ssh alias or address. Hosts are groups <Site>/<Host>/
     with one entry per login (title like "SSH root"); shared passwords are KeePass
     {REF} fields pointing at Shared/... entries. Returns addresses, ssh alias, jump
-    host and each login with the shared credential it uses (no values; fetch with
-    kp_get_secret on the login path). The same private IP can exist in several
+    host and each login with the shared credential it uses (no passwords; pass the ref
+    of the login on). The same private IP can exist in several
     sites: then all matches come back with ambiguous=true; pass site
     (one of the returned sites) to pick one."""
     return host(query, site=site)
@@ -235,7 +251,7 @@ def kp_lint(expiring_days: int = 30) -> dict[str, Any]:
     return lint(expiring_days)
 
 
-@tool(RW, Permission.WRITE)
+@tool(DESTRUCTIVE, Permission.WRITE, Permission.FILES)
 def kp_import_spec(spec_path: str, dry_run: bool = False) -> dict[str, Any]:
     """Create or update many entries from a JSON locator spec. The spec names where
     each value lives in existing files (line + code span / table cell / anchors,
@@ -245,7 +261,7 @@ def kp_import_spec(spec_path: str, dry_run: bool = False) -> dict[str, Any]:
     return import_spec(spec_path, dry_run=dry_run)
 
 
-@tool(RO, Permission.REVEAL)
+@tool(RO, Permission.REVEAL, Permission.FILES)
 def kp_locate(paths: list[str], recursive: bool = False, min_len: int = 8,
               only_problems: bool = False) -> dict[str, Any]:
     """Is a file's content already in the vault, and where? For each file (or

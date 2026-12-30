@@ -1,7 +1,6 @@
 import datetime as dt
 import logging
 from collections import Counter
-from pathlib import Path
 
 from pykeepass import PyKeePass
 from pykeepass.entry import Entry
@@ -13,13 +12,14 @@ from kpx_mcp.errors import KpxError
 from kpx_mcp.importing.plan import PlannedEntry, read_plan
 from kpx_mcp.log import details
 from kpx_mcp.lookup.lint import duplicate_secrets
+from kpx_mcp.storage.file_access import allowed_path
 from kpx_mcp.storage.vault import backup, vault
 
 logger = logging.getLogger(__name__)
 
 
 def import_spec(spec_path: str, dry_run: bool = False) -> dict:
-    source = Path(spec_path).expanduser()
+    source = allowed_path(spec_path)
     plan = read_plan(source)
     if dry_run:
         return {"dry_run": True, "entries": [planned.outline() for planned in plan]}

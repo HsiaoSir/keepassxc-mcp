@@ -7,17 +7,21 @@ from kpx_mcp.editing.entries import add_entry
 from kpx_mcp.mcp_server import create_server
 
 READ = {"kp_search", "kp_get_entry", "kp_host", "kp_lint"}
-WRITE = {"kp_add", "kp_set", "kp_delete", "kp_attachment_import", "kp_import_spec"}
-REVEAL = {"kp_get_secret", "kp_totp", "kp_attachment_export", "kp_ssh_add", "kp_render_env", "kp_locate"}
+WRITE = {"kp_add", "kp_set", "kp_delete"}
+REVEAL = {"kp_get_secret", "kp_totp", "kp_ssh_add"}
+WRITE_FILES = {"kp_attachment_import", "kp_import_spec"}
+REVEAL_FILES = {"kp_attachment_export", "kp_render_env", "kp_locate"}
 
 
 @pytest.mark.anyio
-async def test_mcp_tools(vault_env, monkeypatch):
+async def test_mcp_tools(vault_env, monkeypatch, tmp_path):
+    monkeypatch.setenv("KPX_MCP_FILES", "1")
+    monkeypatch.setenv("KPX_MCP_FILE_DIRS", str(tmp_path))
     monkeypatch.setenv("KPX_MCP_WRITE", "1")
     monkeypatch.setenv("KPX_MCP_REVEAL", "1")
     async with Client(create_server(load_config())) as client:
         names = {t.name for t in (await client.list_tools()).tools}
-        assert names == READ | WRITE | REVEAL
+        assert names == READ | WRITE | REVEAL | WRITE_FILES | REVEAL_FILES
         r = await client.call_tool("kp_add", {"path": "M/e", "username": "u",
                                               "password": SECRET, "tags": ["mcp"]})
         assert not r.is_error and r.structured_content["path"] == "M/e"
