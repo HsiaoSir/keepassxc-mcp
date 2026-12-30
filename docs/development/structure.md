@@ -9,7 +9,7 @@ src/kpx_mcp/
   importing/                bulk import from a locator spec
   locating/                 whether file contents are already stored
   injection/                hands values to files, commands and ssh-agent
-  storage/                  opening, saving and backing up, credentials, private files
+  storage/                  opening, locking, safe saving and backing up, credentials, private files
   integrations/keychain.py  system keychain
   integrations/ssh_agent/   ssh-add and KeeAgent settings
   entries/                  references, group scope, fields, TOTP, password generation; works on an open database
@@ -40,6 +40,7 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 ## Rules
 - Entry points do not touch the database, `entries/` opens no files
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
+- Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
 - A new external system goes into `integrations/`
 - Commands, tool names and parameters stay backward compatible
 - The Python package uses underscores; other files and folders use lower case with hyphens
