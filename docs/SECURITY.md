@@ -9,17 +9,23 @@ Use **Security → Report a vulnerability** on the GitHub repository. Do not ope
 | Setting | The agent can |
 |---|---|
 | Default | Search and list entries: titles, usernames, URLs, notes, tags, unprotected attributes, attachment names |
-| `KPX_MCP_REVEAL=1` | Also read passwords, protected attributes, TOTP codes and attachments, write them to files, load SSH keys, and compare files with stored values |
+| `KPX_MCP_REVEAL=1` | Also read passwords, protected attributes and TOTP codes, and load SSH keys |
 | `KPX_MCP_WRITE=1` | Also add, change and delete entries |
+| `KPX_MCP_FILES=1` with `KPX_MCP_FILE_DIRS=…` | With reveal: also write rendered files and attachments, and compare files with stored values. With write: also import files. Only in these directories |
 | `KPX_MCP_GROUPS=A,B` | Do all of this only inside these groups |
 
 Tools that are not allowed are not offered to the agent at all.
+
+**Files.** The real path is checked, so `..` and links do not lead out of the directories. The database, its key file, backups, lock and log are refused even inside them. Keep the directories small: an agent that may write to your home directory can change your shell settings, and one with write permission can store any file it can read there in the database and then show it.
+
+**Groups.** A `{REF:…}` to an entry outside the allowed groups is not followed, its target is not named, and none can be written.
 
 ## What this does not protect against
 
 - **An agent with a shell.** It can run `kpx secret` itself, with your permissions. The MCP settings only help when the agent has no shell, or when `kpx` is blocked there.
 - **Secrets in notes or unprotected attributes.** They are treated as metadata and are visible. Store them as the password or as a protected attribute; `kpx` warns about names that look like secrets.
-- **References out of the allowed groups.** A `{REF:…}` you created in an allowed entry is followed, even if its target is in another group.
+- **Other programs changing a directory at the same moment.** A path is checked before it is used; a program running as you could swap a link in between.
+- **Files loaded by a shell.** Choose the format `shell` or `dotenv`, or a password can run as a command. Only names like `.env` are checked without a format.
 - **Values once revealed.** They become part of the conversation and are sent to the AI provider.
 - **Programs running as you.** They can read the environment of `kpx run` commands, and possibly the keychain. The commands themselves do not receive `KPX_PASSWORD`.
 - **Whoever holds the key file.** A database locked only by a key file is open to anyone who has both files. Do not store them together in a synced folder.

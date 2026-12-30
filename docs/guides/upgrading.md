@@ -17,3 +17,31 @@ What to change after an update. Everything not listed works as before.
 | An empty value for `--password -` | It is an error | Use `--password ''` |
 
 New: `--otp -` and `--secret-attr NAME` take secrets without putting them on the command line.
+
+## Files over MCP
+
+`kp_render_env`, `kp_attachment_export`, `kp_locate`, `kp_attachment_import` and `kp_import_spec` read or write files on your computer. They are now off, even with `KPX_MCP_REVEAL=1` or `KPX_MCP_WRITE=1`.
+
+| Before | Now | What to do |
+|---|---|---|
+| File tools come with the reveal or write permission | They also need `KPX_MCP_FILES=1` and `KPX_MCP_FILE_DIRS` | Add both to the MCP configuration, for example `"KPX_MCP_FILES": "1", "KPX_MCP_FILE_DIRS": "/path/to/project"`. Name the smallest directory that is enough |
+| Any path, also relative or with `..` | Absolute paths inside those directories. Links that lead outside, the database, its backups and its log are refused | Let the agent use absolute paths |
+| `kp_render_env` overwrites | It fails if the file exists | Pass `overwrite=true`. `kpx render` still overwrites |
+
+The command line has no such limits.
+
+## Rendered .env files and exported attachments
+
+| Before | Now | What to do |
+|---|---|---|
+| Rendering `.env`, `*.env` or `.env.*` inserts every value as it is | Without a format, a value with special characters is an error | Choose `--format shell` or `dotenv`, see [Rendering files](commands.md#rendering-files). `--format raw` restores the old behavior |
+| Exporting into a directory uses any attachment name | Names with a path, a drive, reserved characters or reserved Windows names are refused | Give the full path of the new file |
+
+## Limited groups
+
+These apply only with `KPX_MCP_GROUPS`:
+
+| Before | Now | What to do |
+|---|---|---|
+| A `{REF:…}` to an entry in another group is followed | It is not, and its target is not named | Add the group of the shared entry to `KPX_MCP_GROUPS`, or copy the value into an allowed entry |
+| Any `{REF:…}` can be written | Only one that names an allowed entry by identifier, `{REF:P@I:…}` | Use that form |

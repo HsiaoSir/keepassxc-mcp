@@ -1,16 +1,37 @@
+import re
 import uuid
 
 from pykeepass.entry import Entry
 
 from kpx_mcp.entries.otp import totp_code
-from kpx_mcp.entries.references import REF_FIELD, REF_RE, entry_path
+from kpx_mcp.entries.references import REF_FIELD, REF_RE, entry_path, group_path
+from kpx_mcp.entries.scope import in_scope, is_limited
 from kpx_mcp.errors import KpxError
 
 STD_FIELDS = ("title", "username", "password", "url", "notes")
 BROKEN_REFERENCE = "BROKEN"
+HIDDEN_REFERENCE = "BROKEN or outside the allowed groups"
 
 
 MAX_REFERENCE_DEPTH = 5
+
+
+_ANY_REFERENCE = re.compile(r"\{REF:", re.I)
+_REFERENCE_BY_ID = re.compile(r"\{REF:[TUPAN]@I:([0-9A-F]{32})\}", re.I)
+
+
+def reject_hidden_references(e: Entry, value: str) -> None:
+    if not is_limited():
+        return
+    for start in _ANY_REFERENCE.finditer(value):
+        reference = _REFERENCE_BY_ID.match(value, start.start())
+        if reference is None or _reference_target(e, reference[1]) is None:
+            raise KpxError("a {REF:...} reference may only name, by its identifier, an entry inside the allowed groups")
+
+
+def _reference_target(e: Entry, identifier: str) -> Entry | None:
+    target = e._kp.find_entries(uuid=uuid.UUID(identifier), first=True)
+    return target if target is not None and in_scope(group_path(target.group)) else None
 
 
 def _resolve(e: Entry, field: str) -> tuple[Entry, str]:
@@ -18,9 +39,10 @@ def _resolve(e: Entry, field: str) -> tuple[Entry, str]:
         m = REF_RE.match(getattr(e, field) or "")
         if not m:
             return e, field
-        target = e._kp.find_entries(uuid=uuid.UUID(m.group(2)), first=True)
+        target = _reference_target(e, m.group(2))
         if target is None:
-            raise KpxError(f"broken reference in {entry_path(e)}.{field}")
+            raise KpxError(f"broken reference in {entry_path(e)}.{field}"
+                           + (", or its target is outside the allowed groups" if is_limited() else ""))
         e, field = target, REF_FIELD[m.group(1)]
     raise KpxError(f"reference loop at {entry_path(e)}")
 
@@ -43,8 +65,8 @@ def field_references(e: Entry) -> dict:
     for f in ("username", "password"):
         m = REF_RE.match(getattr(e, f) or "")
         if m:
-            tgt = e._kp.find_entries(uuid=uuid.UUID(m.group(2)), first=True)
-            out[f] = entry_path(tgt) if tgt else BROKEN_REFERENCE
+            tgt = _reference_target(e, m.group(2))
+            out[f] = entry_path(tgt) if tgt else HIDDEN_REFERENCE if is_limited() else BROKEN_REFERENCE
     return out
 
 

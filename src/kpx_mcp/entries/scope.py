@@ -14,6 +14,10 @@ def limited_to(groups: tuple[str, ...]) -> Iterator[None]:
         _allowed_groups.reset(token)
 
 
+def is_limited() -> bool:
+    return bool(_allowed_groups.get())
+
+
 def in_scope(group: str) -> bool:
     allowed = _allowed_groups.get()
     return not allowed or any(group == path or group.startswith(f"{path}/") for path in allowed)

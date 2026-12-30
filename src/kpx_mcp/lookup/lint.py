@@ -4,7 +4,7 @@ import hashlib
 from pykeepass import PyKeePass
 from pykeepass.entry import Entry
 
-from kpx_mcp.entries.fields import BROKEN_REFERENCE, attribute_names, field_references
+from kpx_mcp.entries.fields import BROKEN_REFERENCE, HIDDEN_REFERENCE, attribute_names, field_references
 from kpx_mcp.entries.recycle_bin import visible_entries
 from kpx_mcp.entries.references import REF_RE, entry_path
 from kpx_mcp.lookup.hosts import NON_HOST_GROUPS
@@ -51,7 +51,7 @@ def lint_vault(kp: PyKeePass, expiring_days: int) -> dict:
     for e in visible_entries(kp, kp.entries):
         path = entry_path(e)
         report["broken_refs"] += [f"{path}#{field}" for field, target in field_references(e).items()
-                                  if target == BROKEN_REFERENCE]
+                                  if target in (BROKEN_REFERENCE, HIDDEN_REFERENCE)]
         if not (e.notes or "").strip():
             report["missing_notes"].append(path)
         if not any(e.tags):
