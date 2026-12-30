@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org): a new major version may need changes on your side.
 
+## Unreleased
+
+### Added
+
+- `KPX_MCP_CACHE_SECONDS` lets the MCP server keep the database unlocked for up to 15 minutes, so that repeated reads are faster. It is off by default; read [what it costs](SECURITY.md#keeping-the-database-unlocked) first
+
+### Changed
+
+- Search, host lookup and `lint` check each group once instead of once per entry, which is faster in large databases
+
 ## 2.0.0 - 2026-12-30
 
 **Update if you use 1.1.0 or earlier.** In those versions, two writes at the same time, for example from two MCP clients or parallel tool calls, can damage or lose the whole database. 2.0.0 fixes this ([#2]).

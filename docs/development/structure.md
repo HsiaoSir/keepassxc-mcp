@@ -10,7 +10,7 @@ src/kpx_mcp/
   importing/                bulk import from a locator spec
   locating/                 whether file contents are already stored
   injection/                hands values to files, commands and ssh-agent
-  storage/                  opening, locking, safe saving and backing up, credentials, private files, saving settings, limits for files over MCP
+  storage/                  opening, keeping unlocked for MCP, locking, safe saving and backing up, credentials, private files, saving settings, limits for files over MCP
   integrations/keychain.py  system keychain
   integrations/process.py   environment of child processes
   integrations/ssh_agent/   ssh-add and KeeAgent settings
@@ -48,6 +48,7 @@ Entry points → features (`lookup`, `editing`, `importing`, `locating`, `inject
 - Every lookup of entries or groups goes through `find_entry`, `find_group` or `visible_entries`, which apply the group limit
 - Attributes are read and changed only through `entries/attributes.py`
 - Only `storage/` writes the database; changes go through `vault(write=True)`, never nested
+- What `vault()` returns is used only inside its `with` block and never changed without `write=True`: calls of the MCP server may share it
 - Every path that an MCP tool receives goes through `allowed_path`
 - `config.py` is the only place that reads the environment and the settings file
 - A new external system goes into `integrations/`

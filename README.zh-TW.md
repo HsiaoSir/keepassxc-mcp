@@ -86,6 +86,8 @@ claude mcp add -s user keepassxc -- kpx-mcp
 | `KPX_MCP_FILES=1` 加上 `KPX_MCP_FILE_DIRS=/path/to/project` | 另可使用檔案，只限這些資料夾：套用範本、匯入、匯出 |
 | `KPX_MCP_GROUPS=Work,Lab` | 以上操作只限這些群組 |
 
+每次呼叫都會重新解鎖密碼庫。若覺得太慢，可讓伺服器[短暫保持解鎖](docs/SECURITY.md#keeping-the-database-unlocked)。
+
 > [!IMPORTANT]
 > AI 若能執行 shell 指令，這些設定就限制不了它：它可以自己執行 `kpx secret`。連接之前請先讀 [Security](docs/SECURITY.md)。
 

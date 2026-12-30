@@ -99,7 +99,8 @@ def configure(config: Config) -> None:
         sources=dict(config.sources), log_level=config.log_level,
         log_retention_days=config.log_retention_days, mcp_write=config.mcp_write,
         mcp_reveal=config.mcp_reveal, mcp_groups=config.mcp_groups,
-        mcp_file_dirs=[str(directory) for directory in config.mcp_file_dirs]))
+        mcp_file_dirs=[str(directory) for directory in config.mcp_file_dirs],
+        mcp_cache_seconds=config.mcp_cache_seconds))
 
 
 def new_request_id() -> str:

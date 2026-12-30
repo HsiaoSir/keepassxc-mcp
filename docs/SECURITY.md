@@ -30,6 +30,21 @@ Tools that are not allowed are not offered to the agent at all.
 - **Programs running as you.** They can read the environment of `kpx run` commands, and possibly the keychain. The commands themselves do not receive `KPX_PASSWORD`.
 - **Whoever holds the key file.** A database locked only by a key file is open to anyone who has both files. Do not store them together in a synced folder.
 
+## Keeping the database unlocked
+
+By default every MCP call unlocks the database and drops it afterwards. With `KPX_MCP_CACHE_SECONDS=60`, the server keeps it in memory for 60 seconds after unlocking, 900 at most. The CLI never does.
+
+What it costs: during that time the memory of the server holds the whole decrypted database, the master password if there is one, and the content of the key file. This includes groups the agent may not see. A program that can read this memory, a crash dump or swapped memory can reveal them. Without the setting the same is true while a call runs, and after a failed call until Python next cleans up.
+
+What stays the same:
+
+- **Every call reads the database file and compares all of it** with the one that was unlocked, so changes by KeePassXC or another program are seen at once.
+- **Every call needs the credentials again.** After the key file is removed or changed, or `kpx logout` removes the password in use, the next call drops the database and fails like without the setting. The removal itself does not reach a running server: without another call, the database stays in memory until the time is over.
+- **Permissions, groups and the log** apply to every call.
+- **Writes** open the database again, and drop the kept one when they end.
+
+The time starts when the database is unlocked, and use does not extend it. Then the server drops the database by itself, or when a call that is still running ends. The timer may stand still while the computer sleeps; the first call afterwards does not use a database whose time is over, but until then it can stay in memory. Python cannot overwrite the memory it releases, so parts may remain readable until something else uses it. To be sure, stop the MCP server.
+
 ## Writing safely
 
 One write at a time holds a lock from opening to saving, shared by all `kpx` commands and MCP servers on the computer. The new version goes to a temporary file, is opened again to check it, and then replaces the database in one step. A crash leaves either the old or the new version.

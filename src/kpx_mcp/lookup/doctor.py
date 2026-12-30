@@ -62,7 +62,8 @@ def _settings(c: Config) -> dict[str, dict]:
                    "mcp_write": ("KPX_MCP_WRITE", c.mcp_write), "mcp_reveal": ("KPX_MCP_REVEAL", c.mcp_reveal),
                    "mcp_groups": ("KPX_MCP_GROUPS", list(c.mcp_groups)),
                    "mcp_files": ("KPX_MCP_FILES", c.mcp_files),
-                   "mcp_file_dirs": ("KPX_MCP_FILE_DIRS", [str(d) for d in c.mcp_file_dirs])}
+                   "mcp_file_dirs": ("KPX_MCP_FILE_DIRS", [str(d) for d in c.mcp_file_dirs]),
+                   "mcp_cache_seconds": ("KPX_MCP_CACHE_SECONDS", c.mcp_cache_seconds)}
     return values | {name: {"value": value, "source": variable if variable in os.environ else "default"}
                      for name, (variable, value) in environment.items()}
 
@@ -122,4 +123,5 @@ def _mcp_access(c: Config) -> str:
     return (f"{'read and write' if c.mcp_write else 'read-only'}, "
             f"values {'visible' if c.mcp_reveal else 'hidden'}, "
             f"groups: {', '.join(c.mcp_groups) or 'all'}"
-            + (f", files in: {', '.join(str(d) for d in c.mcp_file_dirs)}" if c.mcp_files else ""))
+            + (f", files in: {', '.join(str(d) for d in c.mcp_file_dirs)}" if c.mcp_files else "")
+            + (f", stays unlocked for {c.mcp_cache_seconds} s" if c.mcp_cache_seconds else ""))

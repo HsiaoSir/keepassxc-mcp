@@ -1,6 +1,6 @@
 # Queries by AI agents
 
-Every call unlocks the database again, so fewer steps are faster.
+Every call unlocks the database again, unless [`KPX_MCP_CACHE_SECONDS`](commands.md#settings) is set, so fewer steps are faster.
 
 | Known | First step | Then |
 |---|---|---|

@@ -106,6 +106,7 @@ These can only be set in the environment, the `KPX_MCP_…` ones in that of the 
 | `KPX_MCP_FILES` | `0`; `1` needs `KPX_MCP_FILE_DIRS` |
 | `KPX_MCP_FILE_DIRS` | None; absolute directories the file tools may use, separated by `:` (`;` on Windows), subdirectories included |
 | `KPX_MCP_GROUPS` | All groups; otherwise paths separated by commas, subgroups included |
+| `KPX_MCP_CACHE_SECONDS` | `0`; seconds, up to `900`, that the MCP server keeps the database unlocked between reads, see [what it costs](../SECURITY.md#keeping-the-database-unlocked). `60` suits most conversations |
 | `KPX_LOCK_TIMEOUT` | `60`; seconds to wait while another `kpx` operation writes |
 | `KPX_STATE_DIR` | `~/.local/state/kpx` |
 | `KPX_LOG` | `<KPX_STATE_DIR>/operations.log`; the date is appended |

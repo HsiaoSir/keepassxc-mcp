@@ -19,8 +19,10 @@ from kpx_mcp.log import details, elapsed_ms
 from kpx_mcp.storage.files import make_private_directory, write_private
 from kpx_mcp.storage.lock import exclusive_lock
 from kpx_mcp.storage.saving import create_database_file, read_database, replace_database, require_unchanged
+from kpx_mcp.storage.unlocked import Origin, UnlockedDatabase, seconds_to_keep
 
 logger = logging.getLogger(__name__)
+_unlocked = UnlockedDatabase()
 
 
 def init_vault(c: Config | None = None, password: str | None = None) -> dict:
@@ -62,10 +64,20 @@ def open_vault(c: Config) -> PyKeePass:
     return _open(c, read_database(c.db))
 
 
-def _open(c: Config, content: bytes) -> PyKeePass:
+def _origin(c: Config, seconds: int) -> Origin:
+    _require_database(c)
+    return Origin(seconds, c.db, read_database(c.db), c.password, c.keyfile.read_bytes() if c.keyfile else None)
+
+
+def _still_unlocks(c: Config, kp: PyKeePass) -> bool:
+    used: str | None = kp.password
+    return used == c.password or used == read_password(c.db)
+
+
+def _open(c: Config, content: bytes, keyfile: bytes | None = None) -> PyKeePass:
     if c.password or c.keyfile:
         try:
-            return _unlock(c, c.password, content)
+            return _unlock(c, c.password, content, keyfile)
         except CredentialsError:
             if c.password:
                 raise _wrong_credentials(c) from None
@@ -75,15 +87,17 @@ def _open(c: Config, content: bytes) -> PyKeePass:
             f"no master password or key file for {c.db}; run kpx login or set KPX_KEYFILE; "
             f"kpx config --keyfile PATH keeps it{former_keyfile_hint(c)}")
     try:
-        return _unlock(c, password, content)
+        return _unlock(c, password, content, keyfile)
     except CredentialsError:
         raise _wrong_credentials(c) from None
 
 
-def _unlock(c: Config, password: str | None, content: bytes) -> PyKeePass:
+def _unlock(c: Config, password: str | None, content: bytes, keyfile: bytes | None) -> PyKeePass:
     started = time.perf_counter()
+    path = str(c.keyfile) if c.keyfile else None
     try:
-        kp = PyKeePass(io.BytesIO(content), password=password, keyfile=str(c.keyfile) if c.keyfile else None)
+        kp = PyKeePass(io.BytesIO(content), password=password,
+                       keyfile=path if keyfile is None else io.BytesIO(keyfile))
     except (CredentialsError, FileNotFoundError):
         raise
     except Exception as e:
@@ -105,9 +119,22 @@ def _wrong_credentials(c: Config) -> KpxError:
 @contextmanager
 def vault(write: bool = False, c: Config | None = None) -> Generator[PyKeePass]:
     c = c or load_config()
-    if not write:
+    if write:
+        try:
+            with _writable_vault(c) as kp:
+                yield kp
+        finally:
+            _unlocked.forget("write")
+    elif seconds := seconds_to_keep():
+        with _unlocked.use(lambda: _origin(c, seconds), lambda kp: _still_unlocks(c, kp),
+                           lambda origin: _open(c, origin.content, origin.keyfile)) as kp:
+            yield kp
+    else:
         yield open_vault(c)
-        return
+
+
+@contextmanager
+def _writable_vault(c: Config) -> Generator[PyKeePass]:
     _require_database(c)
     path = c.db.resolve()
     with exclusive_lock(path, c.lock_timeout_seconds):

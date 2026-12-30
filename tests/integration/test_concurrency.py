@@ -42,10 +42,14 @@ def titles():
 async def add_in_parallel(client, wanted):
     results = await asyncio.gather(*[client.call_tool("kp_add", {"path": f"P/{title}"}) for title in wanted])
     assert not [r.content[0].text for r in results if r.is_error]
+    found = await client.call_tool("kp_search", {})
+    assert {f"P/{title}" for title in wanted} <= {e["path"] for e in found.structured_content["entries"]}
 
 
 @pytest.mark.anyio
-async def test_parallel_tool_calls_are_all_saved(vault_env, monkeypatch):
+@pytest.mark.parametrize("cache_seconds", ["0", "60"])
+async def test_parallel_tool_calls_are_all_saved(vault_env, monkeypatch, cache_seconds):
+    monkeypatch.setenv("KPX_MCP_CACHE_SECONDS", cache_seconds)
     monkeypatch.setenv("KPX_MCP_WRITE", "1")
     async with Client(create_server(load_config())) as client:
         for turn in range(5):
@@ -54,7 +58,9 @@ async def test_parallel_tool_calls_are_all_saved(vault_env, monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_cli_processes_and_tool_calls_are_all_saved(vault_env, monkeypatch):
+@pytest.mark.parametrize("cache_seconds", ["0", "60"])
+async def test_cli_processes_and_tool_calls_are_all_saved(vault_env, monkeypatch, cache_seconds):
+    monkeypatch.setenv("KPX_MCP_CACHE_SECONDS", cache_seconds)
     monkeypatch.setenv("KPX_MCP_WRITE", "1")
     processes = [start_cli(f"cli-{number}") for number in range(3)]
     async with Client(create_server(load_config())) as client:

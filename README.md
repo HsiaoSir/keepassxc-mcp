@@ -86,6 +86,8 @@ Set these in the environment of the MCP server:
 | `KPX_MCP_FILES=1` and `KPX_MCP_FILE_DIRS=/path/to/project` | Also use files, only in these directories: render templates, import, export |
 | `KPX_MCP_GROUPS=Work,Lab` | Do any of this only in these groups |
 
+Each call unlocks the database again. If that is too slow, the server can [keep it unlocked](docs/SECURITY.md#keeping-the-database-unlocked) for a short time.
+
 > [!IMPORTANT]
 > These settings do not restrict an agent that can run shell commands: it could call `kpx secret` itself. Read [Security](docs/SECURITY.md) before you connect one.
 

@@ -25,8 +25,9 @@ def get_secret(ref: str, field: str | None = None) -> dict:
         e = find_entry(kp, ref)
         f = field or uri_field or "password"
         val = read_field(e, f)
-    logger.info("read_secret", extra=details(target=entry_path(e), uuid=e.uuid.hex, field=f))
-    return {"path": entry_path(e), "field": f, "value": val}
+        path = entry_path(e)
+        logger.info("read_secret", extra=details(target=path, uuid=e.uuid.hex, field=f))
+    return {"path": path, "field": f, "value": val}
 
 
 def totp(ref: str) -> dict:

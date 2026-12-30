@@ -15,6 +15,7 @@ FORMER_DATABASE = Path("Vaults", "ai.kdbx")
 FORMER_KEYFILE = Path(".config", "kpx", "ai.key")
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARN", "ERROR")
+MAX_MCP_CACHE_SECONDS = 900
 SWITCH = {"1": True, "true": True, "0": False, "false": False}
 
 
@@ -34,6 +35,7 @@ class Config:
     mcp_groups: tuple[str, ...] = ()
     mcp_files: bool = False
     mcp_file_dirs: tuple[Path, ...] = ()
+    mcp_cache_seconds: int = 0
     sources: Mapping[str, str] = field(default_factory=dict)
 
     @property
@@ -68,6 +70,7 @@ class Config:
             mcp_groups=_group_paths("KPX_MCP_GROUPS"),
             mcp_files=(files := _switch("KPX_MCP_FILES")),
             mcp_file_dirs=_directories("KPX_MCP_FILE_DIRS") if files else (),
+            mcp_cache_seconds=_cache_seconds("KPX_MCP_CACHE_SECONDS"),
             sources=sources,
         )
 
@@ -141,6 +144,13 @@ def _positive_int(name: str, default: str) -> int:
     value = os.environ.get(name, default)
     if not value.isdecimal() or int(value) < 1:
         raise KpxError(f"{name} must be a positive integer")
+    return int(value)
+
+
+def _cache_seconds(name: str) -> int:
+    value = os.environ.get(name, "0")
+    if not value.isdecimal() or int(value) > MAX_MCP_CACHE_SECONDS:
+        raise KpxError(f"{name} must be a whole number from 0 to {MAX_MCP_CACHE_SECONDS}")
     return int(value)
 
 

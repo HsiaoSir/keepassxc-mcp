@@ -43,6 +43,12 @@
 - **The key file is tried alone before the keychain**: databases with only a key file stay as fast as before and never cause a keychain prompt. With both, unlocking takes one more key derivation.
 - **`keyring` is imported when needed**: importing it takes about 0.3 seconds.
 
+- **The MCP server keeps nothing unlocked by default**: how long secrets stay in memory is for the user to decide. The setting is not read from the settings file, for the same reason as permissions.
+- **The time is fixed and not extended by use**: an agent that keeps asking could otherwise hold the database open without end. A timer drops it, because an idle server would keep it until the next call.
+- **The kept database is checked against the whole file and the credentials**: size and time can stay the same after a change. Reading and comparing takes under a millisecond for thousands of entries, next to 0.4 seconds for the key derivation.
+- **Calls use the kept database one after another**: lxml does not promise that threads can share a document; reading it also attaches Python objects to its nodes, and XPath runs without the interpreter lock. A copy for each call would need more memory, and Python runs this work one after another anyway.
+- **Dropping it runs the garbage collector**: a failed call leaves an exception that refers to the database in a cycle, and an idle server would never collect it.
+
 ## Lookup
 - **No group name has a meaning by itself**: a name such as `Shared` or `Archive` is one person's order, and skipping it silently hides entries.
 - **When nothing is found, the answer names the skipped groups with matches**: otherwise an agent concludes that the entry does not exist.

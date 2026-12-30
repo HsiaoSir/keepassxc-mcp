@@ -26,6 +26,7 @@ from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
 from kpx_mcp.lookup.search import search
 from kpx_mcp.storage.file_access import files_limited_by
+from kpx_mcp.storage.unlocked import keep_unlocked
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,8 @@ def tool(annotations: ToolAnnotations, *permissions: Permission) -> Callable[...
             try:
                 with request("mcp", fn.__name__, request_id):
                     config = load_config()
-                    with limited_to(config.mcp_groups), files_limited_by(config):
+                    with (limited_to(config.mcp_groups), files_limited_by(config),
+                          keep_unlocked(config.mcp_cache_seconds)):
                         return fn(*a, **kw)
             except Exception as e:
                 raise ToolError(f"{describe_error(e)} (request_id {request_id})") from None
@@ -88,8 +90,9 @@ def _instructions(config: Config, problem: str | None) -> str:
         "Local KeePassXC vault. "
         "Pass the returned ref unchanged to refer to an entry; append #FIELD or #{Field name} for a field. "
         "'Group/Sub/Title' and 'kp://{Group/Title}#FIELD' also work, unless several entries share that path. "
-        "Each call reopens the vault, so take the shortest path: kp_host for an IP, host name, website "
-        "or ssh alias, kp_search for anything else, then pass the returned ref to the next tool. "
+        f"{'Take' if config.mcp_cache_seconds else 'Each call reopens the vault, so take'} the shortest path: "
+        "kp_host for an IP, host name, website or ssh alias, kp_search for anything else, then pass the "
+        "returned ref to the next tool. "
         "Passwords, protected attributes and OTP secrets are masked in search results and entries; notes and "
         "unprotected attributes are shown as they are. "
         "Every operation is logged without values. "

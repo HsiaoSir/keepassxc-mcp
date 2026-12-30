@@ -26,5 +26,10 @@ def in_group(e: Entry, g: Group) -> bool:
 
 def visible_entries(kp: PyKeePass, entries: Iterable[Entry]) -> Iterator[Entry]:
     discarded = recycle_bin(kp)
-    return (e for e in entries if in_scope(group_path(e.group))
-            and (discarded is None or not in_group(e, discarded)))
+    visible: dict[object, bool] = {}
+    for e in entries:
+        parent = e._element.getparent()
+        if parent not in visible:
+            visible[parent] = in_scope(group_path(e.group)) and (discarded is None or not in_group(e, discarded))
+        if visible[parent]:
+            yield e

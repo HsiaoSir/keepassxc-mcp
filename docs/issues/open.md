@@ -11,3 +11,9 @@
 - Symptom: an attachment name with `&` or `<` produces invalid XML
 - Reproduce: import a key attachment named `a&b` with `ssh_agent`
 - Severity: low
+
+## A failed MCP call holds the unlocked database longer than needed
+- Where: `tool` in `src/kpx_mcp/mcp_server.py`, without `KPX_MCP_CACHE_SECONDS`
+- Symptom: the exception refers to the database in a cycle, so an idle server keeps it in memory until the next garbage collection
+- Reproduce: keep a `weakref` to the `PyKeePass` object, call `kp_get_entry` with an unknown entry and wait
+- Severity: low, the memory of the server must be readable
