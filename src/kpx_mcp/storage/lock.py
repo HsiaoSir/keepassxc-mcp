@@ -1,15 +1,16 @@
 import errno
 import logging
 import os
+import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
 from kpx_mcp.errors import KpxError
 from kpx_mcp.log import details, elapsed_ms
 
-if os.name == "nt":
+if sys.platform == "win32":
     import msvcrt
 else:
     import fcntl
@@ -20,7 +21,7 @@ _HELD_ELSEWHERE = {errno.EACCES, errno.EAGAIN, errno.EDEADLK}
 
 
 @contextmanager
-def exclusive_lock(database: Path, timeout_seconds: int) -> Iterator[None]:
+def exclusive_lock(database: Path, timeout_seconds: int) -> Generator[None]:
     database = database.resolve()
     lock_file = database.with_name(f".{database.name}.kpx-lock")
     descriptor = os.open(lock_file, os.O_RDWR | os.O_CREAT, 0o600)
@@ -46,7 +47,7 @@ def _acquire(descriptor: int, database: Path, timeout_seconds: int) -> None:
 
 def _try_lock(descriptor: int, database: Path) -> bool:
     try:
-        if os.name == "nt":
+        if sys.platform == "win32":
             msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
         else:
             fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -58,7 +59,7 @@ def _try_lock(descriptor: int, database: Path) -> bool:
 
 
 def _release(descriptor: int) -> None:
-    if os.name == "nt":
+    if sys.platform == "win32":
         msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
     else:
         fcntl.flock(descriptor, fcntl.LOCK_UN)

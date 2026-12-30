@@ -80,6 +80,7 @@ def safe_deref(e: Entry, field: str) -> str:
 
 def read_field(e: Entry, field: str | None) -> str:
     f = (field or "password").strip()
+    v: str | None
     if f.lower() in STD_FIELDS:
         v = deref_field(e, f.lower())
     elif f.lower() == "otp":

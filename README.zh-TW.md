@@ -13,7 +13,7 @@
 </div>
 
 > [!NOTE]
-> 多個 MCP client、平行工具呼叫與 CLI 可以寫入同一個密碼庫：它們會輪流寫入；若 KeePassXC 在這段期間存過檔，寫入會被拒絕。每次寫入前都會保留上一版，見 [Restore an earlier version](docs/guides/troubleshooting.md#restore-an-earlier-version)。1.1.0 以前的版本沒有這項保護。仍請自行備份，並先了解[限制](docs/SECURITY.md#writing-safely)。
+> 多個 MCP client、平行工具呼叫與 CLI 可以寫入同一個密碼庫：它們會輪流寫入；若 KeePassXC 在這段期間存過檔，寫入會被拒絕。每次寫入前都會保留上一版，見 [Restore an earlier version](docs/guides/troubleshooting.md#restore-an-earlier-version)。1.1.0 和更早的版本沒有這項保護。仍請自行備份，並先了解[限制](docs/SECURITY.md#writing-safely)。
 
 ## 特色
 
@@ -28,7 +28,7 @@
 **1. 安裝**，使用 [uv](https://docs.astral.sh/uv/)：
 
 ```sh
-uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.0.0
 ```
 
 **2. 選擇密碼庫。** 位置只需設定一次，指令與所有 MCP 工具共用；主密碼也只需輸入一次，會存進系統鑰匙圈：
@@ -99,7 +99,7 @@ kpx host web-1                                                          # 查主
 kpx lint                                                                # 檢查失效參照、重複與過期的密碼
 ```
 
-`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。從 1.1 更新請先看 [Upgrading](docs/guides/upgrading.md)。
+`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。從 1.1 更新請照 [Upgrading](docs/guides/upgrading.md) 的步驟進行。
 
 ## 支援平台
 
@@ -112,7 +112,7 @@ kpx lint                                                                # 檢查
 
 ## 文件
 
-[安全說明](docs/SECURITY.md) · [指令與設定](docs/guides/commands.md) · [疑難排解](docs/guides/troubleshooting.md) · [批次匯入](docs/guides/bulk-import.md) · [全部文件](docs/README.md)（皆為英文）
+[安全說明](docs/SECURITY.md) · [指令與設定](docs/guides/commands.md) · [疑難排解](docs/guides/troubleshooting.md) · [批次匯入](docs/guides/bulk-import.md) · [更新紀錄](docs/CHANGELOG.md) · [全部文件](docs/README.md)（皆為英文）
 
 參與開發請先讀[貢獻指南](docs/CONTRIBUTING.md)（英文）。
 

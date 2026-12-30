@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -6,7 +6,7 @@ _allowed_groups: ContextVar[tuple[str, ...]] = ContextVar("allowed_groups", defa
 
 
 @contextmanager
-def limited_to(groups: tuple[str, ...]) -> Iterator[None]:
+def limited_to(groups: tuple[str, ...]) -> Generator[None]:
     token = _allowed_groups.set(groups)
     try:
         yield

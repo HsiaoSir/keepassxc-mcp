@@ -1,6 +1,7 @@
 import datetime as dt
 import logging
 from collections import Counter
+from typing import Any
 
 from pykeepass import PyKeePass
 from pykeepass.entry import Entry
@@ -41,11 +42,11 @@ def _write_entry(kp: PyKeePass, planned: PlannedEntry, written: dict[str, Entry]
     created = e is None
     if created:
         e = new_entry(kp, group, title)
-    references = {name: _reference_target(kp, planned.path, target, written).ref(name)
-                  for name, target in planned.refs.items()}
+    values: dict[str, Any] = planned.fields | {
+        name: _reference_target(kp, planned.path, target, written).ref(name) for name, target in planned.refs.items()}
 
     def write() -> list[str]:
-        return [*apply_edits(kp, e, **planned.fields, **references, tags=planned.tags, attributes=planned.attributes,
+        return [*apply_edits(kp, e, **values, tags=planned.tags, attributes=planned.attributes,
                              protected=planned.protected, unprotected=planned.unprotected),
                 *_write_expiry(e, planned.expires), *_write_attachments(kp, e, planned.attachments)]
 

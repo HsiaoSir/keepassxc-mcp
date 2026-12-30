@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import stat
+import sys
 import tempfile
 import time
 from collections.abc import Callable
@@ -99,7 +100,7 @@ def _write_synced(directory: Path, prefix: str, data: bytes) -> Path:
 
 
 def _copy_permissions(source: Path, target: Path) -> None:
-    if os.name == "nt":
+    if sys.platform == "win32":
         return
     wanted, actual = source.stat(), target.stat()
     mode = stat.S_IMODE(wanted.st_mode)

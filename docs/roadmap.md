@@ -2,7 +2,7 @@
 
 Nothing here has been started. Remove an item in the commit that completes it.
 
-## 1.2
+## 2.1
 
 ### Remove old backups
 - Now: every delete, import and bulk edit adds a full copy of the database, and none is ever removed (`backup` in `src/kpx_mcp/storage/vault.py`). Only `previous/` is limited
@@ -23,7 +23,7 @@ Nothing here has been started. Remove an item in the commit that completes it.
 
 ## Publish to PyPI
 
-After 1.2.
+After 2.1.
 
 - Rename the distribution from `kpx-mcp` to `keepassxc-mcp` in `pyproject.toml`; the commands `kpx` and `kpx-mcp` stay. `src/kpx_mcp/lookup/doctor.py` reads the version by distribution name
 - The name was free on 2026-12-30

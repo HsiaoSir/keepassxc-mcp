@@ -9,6 +9,7 @@
 | pyotp | >=2.12 | TOTP |
 | keyring | >=25.7 | System keychain |
 | pytest, pytest-xdist | development | Tests, in parallel |
+| mypy | development | Type check in strict mode; pykeepass has no types |
 | ruff | development | Lint; `UP` finds outdated syntax, `PLW1514` a missing encoding |
 
 `uv.lock` holds the exact versions.
@@ -17,5 +18,5 @@
 - Before adding a package, confirm that the standard library and the current packages cannot do it
 - Update this table in the same commit
 - Ask before a major upgrade
-- After upgrading pykeepass, the interoperability test with `keepassxc-cli` must pass locally; CI does not install it
+- After upgrading pykeepass, `tests/integration/test_interoperability.py` must pass; CI runs it with `keepassxc-cli` on Linux
 - No deprecated or unmaintained packages

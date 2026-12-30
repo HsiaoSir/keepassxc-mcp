@@ -28,7 +28,7 @@ def attributes(e: Entry) -> dict[str, str]:
 
 
 def protected_names(e: Entry) -> set[str]:
-    names = {}
+    names: dict[str, bool] = {}
     for name, _, value in _stored(e):
         names.setdefault(name, value.get("Protected", "False") == "True")
     return {name for name, protected in names.items() if protected}

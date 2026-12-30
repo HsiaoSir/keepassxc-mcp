@@ -5,7 +5,7 @@ import os
 import secrets
 import shutil
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -103,7 +103,7 @@ def _wrong_credentials(c: Config) -> KpxError:
 
 
 @contextmanager
-def vault(write: bool = False, c: Config | None = None) -> Iterator[PyKeePass]:
+def vault(write: bool = False, c: Config | None = None) -> Generator[PyKeePass]:
     c = c or load_config()
     if not write:
         yield open_vault(c)

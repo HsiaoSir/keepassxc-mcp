@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import TypedDict, cast
 
 from kpx_mcp.errors import KpxError
 
@@ -19,7 +20,11 @@ def settings_path() -> Path:
     return Path.home() / ".config" / "kpx" / "config.json"
 
 
-type Settings = dict[str, Path | tuple[str, ...]]
+class Settings(TypedDict, total=False):
+    database: Path
+    keyfile: Path
+    backup_dir: Path
+    host_skip_groups: tuple[str, ...]
 
 
 def read_settings() -> Settings:
@@ -36,7 +41,7 @@ def read_settings() -> Settings:
         raise _broken(f"is not valid JSON: line {error.lineno} column {error.colno}") from None
     if not isinstance(stored, dict):
         raise _broken("must hold one JSON object")
-    return {name: _checked(name, value) for name, value in stored.items()}
+    return cast(Settings, {name: _checked(name, value) for name, value in stored.items()})
 
 
 def _without_repeats(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -55,9 +60,10 @@ def _checked(name: str, value: object) -> Path | tuple[str, ...]:
         raise _broken(f"has an unknown setting {name!r}; known are {', '.join(SETTINGS)}")
     if name == "host_skip_groups":
         groups = value if isinstance(value, list) else [None]
-        if not all(isinstance(group, str) and group.strip("/ ") for group in groups):
+        paths = tuple(group.strip("/ ") for group in groups if isinstance(group, str))
+        if len(paths) != len(groups) or not all(paths):
             raise _broken(f"needs a list of group paths for {name!r}")
-        return tuple(group.strip("/ ") for group in groups)
+        return paths
     path = Path(value).expanduser() if isinstance(value, str) and value else None
     if path is None or not path.is_absolute():
         raise _broken(f"needs an absolute path for {name!r}")

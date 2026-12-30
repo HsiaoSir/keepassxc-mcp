@@ -32,10 +32,13 @@ def edit_with_history(e: Entry, edit: Callable[[], list[str]]) -> list[str]:
     return changed
 
 
-def apply_edits(kp: PyKeePass, e: Entry, *, title=None, username=None, password=None, url=None,
-           notes=None, tags=None, add_tags=None, remove_tags=None, attributes=None,
-           protected=None, unprotected=None, delete_attributes=None, otp=None, generate=None,
-           move_to=None) -> list[str]:
+def apply_edits(kp: PyKeePass, e: Entry, *, title: str | None = None, username: str | None = None,
+                password: str | None = None, url: str | None = None, notes: str | None = None,
+                tags: str | list[str] | None = None, add_tags: str | list[str] | None = None,
+                remove_tags: str | list[str] | None = None, attributes: dict[str, str] | None = None,
+                protected: list[str] | None = None, unprotected: list[str] | None = None,
+                delete_attributes: list[str] | None = None, otp: str | None = None, generate: int | None = None,
+                move_to: str | None = None) -> list[str]:
     changed = []
     for value in (title, username, password, url, notes, otp, *(attributes or {}).values()):
         reject_hidden_references(e, str(value or ""))

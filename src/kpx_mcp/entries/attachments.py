@@ -1,10 +1,11 @@
+from pykeepass.attachment import Attachment
 from pykeepass.entry import Entry
 
 from kpx_mcp.entries.references import entry_path
 from kpx_mcp.errors import KpxError
 
 
-def pick_attachment(e: Entry, name: str | None):
+def pick_attachment(e: Entry, name: str | None) -> Attachment:
     atts = e.attachments
     if not atts:
         raise KpxError(f"no attachments on {entry_path(e)}")

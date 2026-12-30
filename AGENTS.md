@@ -14,7 +14,7 @@ Also required:
 - Install: `uv sync`; onto the PATH with `uv tool install -e .`
 - Run: `uv run kpx --help`, `uv run kpx-mcp`
 - Build: `uv build`
-- Tests and lint: `make check`; separately `make lint`, `make unit`, `make integration`
+- Tests and lint: `make check`; separately `make lint`, `make types`, `make unit`, `make integration`
 - Files and folders that must not be touched: `~/Vaults/`, `~/.config/kpx/`. Development and tests always use a temporary vault
 
 ## 1. Architecture

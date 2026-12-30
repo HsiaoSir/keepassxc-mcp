@@ -16,7 +16,9 @@ def search(query: str = "", group: str | None = None, tag: str | None = None,
     with vault() as kp:
         root = find_group(kp, group) if group else None
         entries = kp.find_entries(group=root) if root else kp.entries
-        exact, word_starts, partial = [], [], []
+        exact: list[Entry] = []
+        word_starts: list[Entry] = []
+        partial: list[Entry] = []
         for e in visible_entries(kp, entries):
             if tag and tag.lower() not in [t.lower() for t in e.tags]:
                 continue

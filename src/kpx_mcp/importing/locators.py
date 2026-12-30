@@ -85,7 +85,7 @@ def _resolve_locator(spec: dict, loc: Any, cache: Texts) -> str:
         if loc.get("contains") and loc["contains"] not in block:
             raise KpxError(f"{where}:{a}-{b} does not contain anchor {loc['contains']!r}")
         return block
-    n = loc.get("line")
+    n: int | None = loc.get("line")
     if not n or not (1 <= n <= len(lines)):
         raise KpxError(f"{where}: bad line {n}")
     line = lines[n - 1]
@@ -93,17 +93,17 @@ def _resolve_locator(spec: dict, loc: Any, cache: Texts) -> str:
     if loc.get("contains") and loc["contains"] not in line:
         raise KpxError(f"{where} does not contain anchor {loc['contains']!r} (file changed?)")
     if "code" in loc:
-        spans = re.findall(r"`([^`]+)`", line)
-        k = loc["code"]
-        if not (1 <= k <= len(spans)):
-            raise KpxError(f"{where}: no code span #{k}")
-        return spans[k - 1]
+        spans: list[str] = re.findall(r"`([^`]+)`", line)
+        span: int = loc["code"]
+        if not (1 <= span <= len(spans)):
+            raise KpxError(f"{where}: no code span #{span}")
+        return spans[span - 1]
     if "cell" in loc:
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        k = loc["cell"]
-        if not (1 <= k <= len(cells)):
-            raise KpxError(f"{where}: no cell #{k}")
-        return cells[k - 1].replace("**", "").strip().strip("`")
+        cell: int = loc["cell"]
+        if not (1 <= cell <= len(cells)):
+            raise KpxError(f"{where}: no cell #{cell}")
+        return cells[cell - 1].replace("**", "").strip().strip("`")
     if "after" in loc:
         i = line.find(loc["after"])
         if i < 0:
@@ -116,5 +116,6 @@ def _resolve_locator(spec: dict, loc: Any, cache: Texts) -> str:
         m = re.search(loc["regex"], line)
         if not m:
             raise KpxError(f"{where}: regex did not match")
-        return m.group(1)
+        value: str | None = m.group(1)
+        return value or ""
     raise KpxError(f"{where}: locator needs code, cell, after or regex")

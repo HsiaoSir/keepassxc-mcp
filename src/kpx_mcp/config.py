@@ -85,14 +85,15 @@ def _stored_settings() -> Settings:
 
 def _paths(stored: Settings) -> tuple[dict[str, Path | None], dict[str, str]]:
     chosen = {name: os.environ.get(variable) for name, variable in PATH_VARIABLES.items()}
+    saved = {name: value for name, value in stored.items() if isinstance(value, Path)}
     paths: dict[str, Path | None] = {}
     sources: dict[str, str] = {}
     for name, variable in PATH_VARIABLES.items():
         value = chosen[name]
         if value or (name == "keyfile" and value is not None):
             paths[name], sources[name] = Path(value).expanduser() if value else None, variable
-        elif name in stored:
-            paths[name], sources[name] = stored[name], str(settings_path())
+        elif name in saved:
+            paths[name], sources[name] = saved[name], str(settings_path())
         else:
             paths[name], sources[name] = None, "default" if name == "backup_dir" else "not set"
     return paths, sources

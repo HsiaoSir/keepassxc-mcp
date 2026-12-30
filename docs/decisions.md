@@ -74,5 +74,7 @@
 
 ## Code
 - **`mcp_server.py` keeps docstrings on tool functions**: the MCP SDK turns them into tool descriptions. They are a specification for the model, not comments. Parameters are described in `mcp_parameters.py`; a test finds missing ones and limits the total size, because every client puts it into each conversation.
+- **Every GitHub Action is pinned to a full commit**: a tag can be moved to other code. Dependabot proposes updates.
+- **Types are checked for all three platforms**: code behind `sys.platform` is otherwise checked only on the platform that runs the check.
 - **The dependency direction is checked with `ast`**: one table does not justify another package.
 - **SSH features are refused on Windows**: its agent uses a named pipe instead of `SSH_AUTH_SOCK`, and none of this has been tested there.

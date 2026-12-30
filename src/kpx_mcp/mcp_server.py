@@ -29,9 +29,9 @@ from kpx_mcp.storage.file_access import files_limited_by
 
 logger = logging.getLogger(__name__)
 
-RO = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-RW = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
-DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+RO = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+RW = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
+DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
 
 
 class Permission(StrEnum):
@@ -53,7 +53,7 @@ TOOLS: list[Tool] = []
 def tool(annotations: ToolAnnotations, *permissions: Permission) -> Callable[..., Any]:
     def register(fn: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(fn)
-        def inner(*a, **kw):
+        def inner(*a: Any, **kw: Any) -> Any:
             request_id = new_request_id()
             try:
                 with request("mcp", fn.__name__, request_id):

@@ -28,7 +28,7 @@
 **1. Install** with [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.0.0
 ```
 
 **2. Choose your database.** The choice is saved for the command line and every MCP client. The master password is asked once and stored in the system keychain:
@@ -99,7 +99,7 @@ kpx host web-1                                                          # find t
 kpx lint                                                                # broken references, reused and expired secrets
 ```
 
-`kp://{Group/Title}#field` points to a value, so scripts and templates can be shared without secrets. See [Commands and settings](docs/guides/commands.md). Updating from 1.1? Read [Upgrading](docs/guides/upgrading.md).
+`kp://{Group/Title}#field` points to a value, so scripts and templates can be shared without secrets. See [Commands and settings](docs/guides/commands.md). Updating from 1.1? Follow [Upgrading](docs/guides/upgrading.md).
 
 ## Platforms
 
@@ -112,7 +112,7 @@ Requires Python 3.12 or later. Writing needs a KDBX 4 database.
 
 ## Documentation
 
-[Security](docs/SECURITY.md) · [Commands and settings](docs/guides/commands.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Bulk import](docs/guides/bulk-import.md) · [All documents](docs/README.md)
+[Security](docs/SECURITY.md) · [Commands and settings](docs/guides/commands.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Bulk import](docs/guides/bulk-import.md) · [Changelog](docs/CHANGELOG.md) · [All documents](docs/README.md)
 
 To contribute, read the [contributing guide](docs/CONTRIBUTING.md).
 

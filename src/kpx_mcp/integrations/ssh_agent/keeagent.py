@@ -7,7 +7,7 @@ KEEAGENT = "KeeAgent.settings"
 
 def keeagent_settings(attachment: str, lifetime: int = 3600, add_at_open: bool = False,
                       confirm: bool = False) -> bytes:
-    def b(x):
+    def b(x: object) -> str:
         return "true" if x else "false"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <EntrySettings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">

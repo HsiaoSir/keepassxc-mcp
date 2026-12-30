@@ -2,7 +2,7 @@ class KpxError(Exception):
     pass
 
 
-def describe_error(error: Exception) -> str:
+def describe_error(error: BaseException) -> str:
     if isinstance(error, KpxError):
         return str(error)
     if isinstance(error, FileNotFoundError):

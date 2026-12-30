@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def add_entry(path: str, username: str = "", password: str | None = None, url: str | None = None,
-              notes: str | None = None, tags: list[str] | None = None,
+              notes: str | None = None, tags: str | list[str] | None = None,
               attributes: dict[str, str] | None = None, protected: list[str] | None = None,
               otp: str | None = None, generate: int | None = None) -> dict:
     loc, _ = parse_ref(path)

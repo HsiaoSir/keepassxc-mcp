@@ -5,7 +5,7 @@ import os
 import time
 import traceback
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -111,7 +111,7 @@ def elapsed_ms(started: float) -> int:
 
 
 @contextmanager
-def request(via: str, name: str, request_id: str) -> Iterator[None]:
+def request(via: str, name: str, request_id: str) -> Generator[None]:
     id_token, via_token = _request_id.set(request_id), _via.set(via)
     started = time.perf_counter()
     try:

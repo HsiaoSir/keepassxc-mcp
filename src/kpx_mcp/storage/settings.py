@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 def use_database(database: str | None = None, keyfile: str | None = None, backup_dir: str | None = None,
                  host_skip_groups: list[str] | None = None) -> dict:
     stored = read_settings()
-    wanted = dict(stored)
+    wanted = stored.copy()
     if database is not None:
         path = _existing_file(database, "database", "; to create one, run kpx init PATH")
         if "database" in stored and stored["database"].resolve() != path.resolve():
@@ -27,9 +27,10 @@ def use_database(database: str | None = None, keyfile: str | None = None, backup
         wanted["backup_dir"] = absolute_path(backup_dir)
         if wanted["backup_dir"].is_file():
             raise KpxError(f"{wanted['backup_dir']} is a file, not a folder")
-    for name, value in (("keyfile", keyfile), ("backup_dir", backup_dir)):
-        if value == "":
-            wanted.pop(name, None)
+    if keyfile == "":
+        wanted.pop("keyfile", None)
+    if backup_dir == "":
+        wanted.pop("backup_dir", None)
     if host_skip_groups is not None:
         wanted["host_skip_groups"] = tuple(g for group in host_skip_groups if (g := group.strip("/ ")))
         if not wanted["host_skip_groups"]:
@@ -44,8 +45,14 @@ def remember_new_database(database: Path, keyfile: Path | None) -> dict:
     if "database" in stored and stored["database"].resolve() != database.resolve():
         return {"saved": False, "reason": f"{settings_path()} still names {stored['database']}; "
                                           "run kpx config PATH to switch"}
-    _save({"database": database} | ({"keyfile": keyfile} if keyfile else {})
-          | {name: path for name, path in stored.items() if name not in ("database", "keyfile")})
+    wanted: Settings = {"database": database}
+    if keyfile:
+        wanted["keyfile"] = keyfile
+    if "backup_dir" in stored:
+        wanted["backup_dir"] = stored["backup_dir"]
+    if "host_skip_groups" in stored:
+        wanted["host_skip_groups"] = stored["host_skip_groups"]
+    _save(wanted)
     overridden = {name: text for name, text in current_settings().items() if name == "warning"}
     return {"saved": True, "file": str(settings_path())} | overridden
 

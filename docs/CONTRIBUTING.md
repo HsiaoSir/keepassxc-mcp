@@ -13,10 +13,11 @@ uv sync
 make check
 ```
 
-`make check` runs the linter, the unit tests and the integration tests. Without `make`, for example on Windows:
+`make check` runs the linter, the type check, the unit tests and the integration tests. The tests with `keepassxc-cli` are skipped if it is not installed; the checks on GitHub always run them. Without `make`, for example on Windows:
 
 ```sh
 uv run ruff check .
+uv run mypy
 uv run pytest -q -n auto
 ```
 
@@ -42,5 +43,6 @@ uv run kpx add Web/Shop --username me
 - Update the documents in the same commit. If a user has to do something after the update, add it to [Upgrading](guides/upgrading.md)
 - Never commit databases, keys, passwords or personal paths
 - The checks must pass on macOS, Linux and Windows
+- Add what users notice to the [changelog](CHANGELOG.md)
 
 Contributions are licensed under the [GPL-3.0](../LICENSE).

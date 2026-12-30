@@ -36,7 +36,7 @@ def ssh_add(ref: str, attachment: str | None = None, attribute: str | None = Non
 
 
 def _only_key_attachment(e: Entry) -> str:
-    names = [a.filename for a in e.attachments]
+    names: list[str] = [a.filename for a in e.attachments]
     possible = [n for n in names if n != KEEAGENT and not n.endswith(".pub")]
     candidates = [n for n in possible if _KEY_HINT.search(n)] or possible
     if len(candidates) != 1:

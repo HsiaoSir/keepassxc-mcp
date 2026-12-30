@@ -53,7 +53,7 @@ def _settings_file() -> str:
 
 
 def _settings(c: Config) -> dict[str, dict]:
-    values = current_settings()["settings"]
+    values: dict[str, dict] = current_settings()["settings"]
     environment = {"password": ("KPX_PASSWORD", "set" if c.password else None),
                    "lock_timeout": ("KPX_LOCK_TIMEOUT", c.lock_timeout_seconds),
                    "log": ("KPX_LOG" if "KPX_LOG" in os.environ else "KPX_STATE_DIR", str(c.log_file)),

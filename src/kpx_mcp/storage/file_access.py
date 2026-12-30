@@ -1,6 +1,6 @@
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -14,7 +14,7 @@ _UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]|[. ]$|^(?:con|prn|aux|nul|
 
 
 @contextmanager
-def files_limited_by(config: Config) -> Iterator[None]:
+def files_limited_by(config: Config) -> Generator[None]:
     token = _limits.set(config)
     try:
         yield

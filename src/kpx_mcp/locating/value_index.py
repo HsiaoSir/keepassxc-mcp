@@ -16,8 +16,8 @@ def digest(v: str | bytes) -> str:
 def value_index(kp: PyKeePass) -> dict[str, list[str]]:
     idx: dict[str, list[str]] = {}
 
-    def put(v, where):
-        if v and len(v.strip() if isinstance(v, (str, bytes)) else v) >= 4:
+    def put(v: str | bytes | None, where: str) -> None:
+        if v and len(v.strip()) >= 4:
             lst = idx.setdefault(digest(v), [])
             if where not in lst:
                 lst.append(where)

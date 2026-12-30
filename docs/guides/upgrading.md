@@ -1,10 +1,53 @@
-# Upgrading from 1.1
+# Upgrading from 1.1 to 2.0
 
-What to change after an update. Everything not listed works as before.
+Update soon: with 1.1.0 and earlier, two writes at the same time can damage the database. The database itself needs no conversion, and 1.1 can still open it afterwards.
 
-## The database must be chosen
+## 1. Prepare
 
-There is no default path any more, neither for the database nor for the key file.
+1. Stop the MCP clients and save open changes in KeePassXC.
+2. Run `kpx doctor` and note the paths at `database` and `keyfile`. A `keyfile` that is `not used` means that a password alone opens the database.
+3. Copy the database, and the key file if there is one, to a safe place.
+4. Write both paths to the settings file, because 2.0 has no default paths. Version 1.1 ignores this file, so you can do it before the update:
+
+   ```sh
+   cat > ~/.config/kpx/config.json <<'END'
+   {"database": "~/Vaults/ai.kdbx", "keyfile": "~/.config/kpx/ai.key"}
+   END
+   ```
+
+   Without a key file, write only the database: `{"database": "~/Vaults/ai.kdbx"}`. If the folder `~/.config/kpx` does not exist, create it first. On Windows, skip this step and run `kpx config` with the path after the update.
+
+You can skip the file if `KPX_DB`, and `KPX_KEYFILE` if you need it, are set both in your shell and in the configuration of every MCP client.
+
+## 2. Update
+
+```sh
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.0.0
+```
+
+If you installed from a clone with `-e`, run `git fetch --tags`, `git checkout v2.0.0` and `uv tool install --force -e .` in it instead.
+
+## 3. Check
+
+1. Run `kpx doctor`. `ok` must be `true`, `versions` must show `kpx-mcp` 2.0.0, and `settings` shows which database is used and why. The master password in the keychain stays valid; run `kpx login` only if the `vault` check asks for it.
+2. Run `kpx search` with the name of an entry you know.
+3. If your agent renders, imports, exports or compares files, add `KPX_MCP_FILES` and `KPX_MCP_FILE_DIRS`, see [Files over MCP](#files-over-mcp).
+4. Start the MCP clients again.
+5. Read [What changed](#what-changed) if scripts or templates use `kpx`.
+
+## Go back to 1.1
+
+```sh
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v1.1.0
+```
+
+Version 1.1 ignores the settings file: without `KPX_DB` and `KPX_KEYFILE` it uses the former default paths again. It has no protection against writes at the same time, so let only one program write. Entries written with 2.0 stay readable; templates and scripts with a `kp://{uuid:…}` reference work too. To restore the database as well, use your copy or [an earlier version](troubleshooting.md#restore-an-earlier-version).
+
+## What changed
+
+Everything not listed works as before.
+
+### The database must be chosen
 
 | Before | Now | What to do |
 |---|---|---|
@@ -12,22 +55,11 @@ There is no default path any more, neither for the database nor for the key file
 | Without `KPX_KEYFILE`, `~/.config/kpx/ai.key` is used if it exists | No key file is used | The same command, also if you set `KPX_DB` |
 | `kpx init` creates a key file at the default path | It needs a path and a way to unlock | `kpx init PATH --password`, or `--keyfile PATH` |
 
-If a file is at the former default path, the error shows the complete command. Nothing changes for you if `KPX_DB`, and `KPX_KEYFILE` if needed, are already set. The master password in the keychain stays valid.
-
-To avoid any interruption, write the file before you update; 1.1 ignores it:
-
-```sh
-mkdir -p ~/.config/kpx
-cat > ~/.config/kpx/config.json <<'END'
-{"database": "~/Vaults/ai.kdbx", "keyfile": "~/.config/kpx/ai.key"}
-END
-```
-
-Leave out `keyfile` if you do not use one. Check the result with `kpx doctor` after the update, and restart the MCP clients.
+If a file is at the former default path, the error shows the complete command.
 
 `kpx locate` treats `kp://{Group/Title}` as an example in a document and no longer does so for its Chinese form.
 
-## References and secrets
+### References and secrets
 
 | Before | Now | What to do |
 |---|---|---|
@@ -43,7 +75,7 @@ Leave out `keyfile` if you do not use one. Check the result with `kpx doctor` af
 
 New: `--otp -` and `--secret-attr NAME` take secrets without putting them on the command line.
 
-## Files over MCP
+### Files over MCP
 
 `kp_render_env`, `kp_attachment_export`, `kp_locate`, `kp_attachment_import` and `kp_import_spec` read or write files on your computer. They are now off, even with `KPX_MCP_REVEAL=1` or `KPX_MCP_WRITE=1`.
 
@@ -55,14 +87,14 @@ New: `--otp -` and `--secret-attr NAME` take secrets without putting them on the
 
 The command line has no such limits.
 
-## Rendered .env files and exported attachments
+### Rendered .env files and exported attachments
 
 | Before | Now | What to do |
 |---|---|---|
 | Rendering `.env`, `*.env` or `.env.*` inserts every value as it is | Without a format, a value with special characters is an error | Choose `--format shell` or `dotenv`, see [Rendering files](commands.md#rendering-files). `--format raw` restores the old behavior |
 | Exporting into a directory uses any attachment name | Names with a path, a drive, reserved characters or reserved Windows names are refused | Give the full path of the new file |
 
-## Limited groups
+### Limited groups
 
 These apply only with `KPX_MCP_GROUPS`:
 
@@ -71,7 +103,7 @@ These apply only with `KPX_MCP_GROUPS`:
 | A `{REF:…}` to an entry in another group is followed | It is not, and its target is not named | Add the group of the shared entry to `KPX_MCP_GROUPS`, or copy the value into an allowed entry |
 | Any `{REF:…}` can be written | Only one that names an allowed entry by identifier, `{REF:P@I:…}` | Use that form |
 
-## Results and exit codes
+### Results and exit codes
 
 | Before | Now | What to do |
 |---|---|---|

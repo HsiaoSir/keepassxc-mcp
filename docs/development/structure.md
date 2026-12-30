@@ -27,11 +27,13 @@ docs/
   guides/                   queries, commands, layout, import, upgrading, troubleshooting
   development/              structure, tech stack
   CONTRIBUTING.md           how to contribute
+  CHANGELOG.md              changes of each version
   issues/                   open issues, lessons
   decisions.md              reasons
   roadmap.md                planned work
 .claude/skills/             instructions for agents
-.github/workflows/          checks on macOS, Linux and Windows
+.github/workflows/          checks on macOS, Linux and Windows, types, keepassxc-cli
+.github/dependabot.yml      monthly updates of packages and actions
 ```
 
 ## Dependency direction
