@@ -4,7 +4,7 @@
 |---|---|---|
 | Python | >=3.12 | Runtime |
 | uv, uv_build | build backend 0.13 | Packages and builds |
-| mcp | >=2.4.1 | MCP server over stdio |
+| mcp | >=2.4.1 | MCP server over stdio; brings pydantic, which describes the tool parameters |
 | pykeepass | >=4.2 | Reads and writes KDBX 4 |
 | pyotp | >=2.12 | TOTP |
 | keyring | >=25.7 | System keychain |

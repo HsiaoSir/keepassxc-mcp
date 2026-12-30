@@ -10,8 +10,9 @@ Values come from the database at the moment of use. Never print them, put them i
 If a command says that no database is configured, show the user the command from the message; do not guess a path. `kpx doctor` shows which database is used and where each setting comes from.
 
 ## Find (no values returned)
-- `kpx host <name|IP|ssh alias> [--site SITE]`: logins of a host; `--site` takes one of the returned `sites`
+- `kpx host <name|IP|website|ssh alias> [--site SITE]`: logins of a host; `--site` takes one of the returned `sites`. When nothing is found, follow the `hint`
 - `kpx search '<words>'`: words may match in any field; use the returned `ref` as is (`kp://{uuid:…}`, one exact entry) · `kpx get '<Group/Title>'` (field and attachment names)
+- `kpx groups [<group>]`: groups and how many entries each holds
 
 ## Use
 `G/T` stands for a group and title; a returned `ref` works in its place. If a path matches several entries, take one of the listed `uuid:`. Field names with spaces: `#{API Key}`.
@@ -31,4 +32,4 @@ Every `kpx` call unlocks the database again, which can take seconds. Do not call
 
 ## Audit
 - `kpx locate <dir> -r --problems`: secrets not stored yet, private keys, broken references (paths and line numbers only)
-- `kpx lint`: broken references, reused and expired secrets
+- `kpx lint`: broken references, reused and expired secrets; `--hygiene` also lists entries without notes, tags or URL

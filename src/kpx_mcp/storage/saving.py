@@ -25,7 +25,7 @@ def read_database(path: Path) -> bytes:
 
 def replace_database(path: Path, opened: bytes, new: bytes, verify: Callable[[bytes], None],
                      previous_directory: Path) -> None:
-    _require_unchanged(path, opened)
+    require_unchanged(path, opened)
     _remove_abandoned(path.parent, f".{path.name}.")
     temporary = _write_synced(path.parent, f".{path.name}.", new)
     try:
@@ -61,11 +61,11 @@ def _remove_abandoned(directory: Path, prefix: str) -> None:
 
 
 def _replace(temporary: Path, path: Path, opened: bytes) -> None:
-    _require_unchanged(path, opened)
+    require_unchanged(path, opened)
     os.replace(temporary, path)
 
 
-def _require_unchanged(path: Path, opened: bytes) -> None:
+def require_unchanged(path: Path, opened: bytes) -> None:
     try:
         current = path.read_bytes()
     except FileNotFoundError:

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-1. Run `kpx doctor`. It checks settings, file permissions, the database, backups and the log, shows no secrets and creates no database. When `ok` is `false`, read the `detail` of the failed check.
+1. Run `kpx doctor`. It checks settings, file permissions, the database, backups and the log, shows no secrets and creates no database. When `ok` is `false`, the exit code is 1; read the `detail` of the failed check.
 2. Every error carries a `request_id`. Look it up in the log:
 
    ```sh
@@ -26,6 +26,7 @@
 | `… is not allowed …` | The path is outside `KPX_MCP_FILE_DIRS`, is relative, contains `..` or belongs to the database |
 | `… outside the allowed groups` | A `{REF:…}` leads out of `KPX_MCP_GROUPS`. Add the group of its target |
 | `the value has characters …` | Choose a format, see [Rendering files](commands.md#rendering-files) |
+| `… is not valid utf-8 …` | Save the source file as UTF-8, or name its `encoding`, see [Locators](bulk-import.md#locators) |
 | An MCP tool is missing | It is not allowed, see [Settings](commands.md#settings) |
 
 An MCP client passes only the variables in its own configuration, so a value exported in your shell may not reach the server. What `kpx config` saved always does. If the settings are missing or wrong, the server still starts, and every tool answers with the reason. A corrected database works at once; restart the client after a change of permissions.

@@ -18,6 +18,7 @@ from kpx_mcp.injection.ssh_key import ssh_add
 from kpx_mcp.locating.scan import locate
 from kpx_mcp.log import configure, new_request_id, request
 from kpx_mcp.lookup.doctor import doctor
+from kpx_mcp.lookup.groups import groups
 from kpx_mcp.lookup.hosts import host
 from kpx_mcp.lookup.lint import lint
 from kpx_mcp.lookup.reading import get_entry, get_secret, totp
@@ -29,6 +30,7 @@ from kpx_mcp.storage.settings import current_settings, use_database
 @dataclass(frozen=True)
 class ExitStatus:
     code: int
+    output: object = None
 
 
 def _kv(items: list[str] | None) -> dict[str, str] | None:
@@ -87,6 +89,9 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("--keyfile", metavar="PATH", help="its key file; '' for none")
     s.add_argument("--backup-dir", metavar="PATH", help="folder for backups; '' for the default")
 
+    s.add_argument("--host-skip-group", metavar="GROUP", action="append",
+                   help="group that the host lookup leaves out; repeat for several, '' for none")
+
     s = sp.add_parser("init", help="create a database, unlocked by a master password, a key file or both")
     s.add_argument("database", nargs="?", help="where to create it; it is used from now on")
     s.add_argument("--keyfile", metavar="PATH", help="key file, created if it does not exist")
@@ -105,6 +110,10 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("--tag")
     s.add_argument("--regex", action="store_true")
     s.add_argument("--limit", type=int, default=100)
+
+    s = sp.add_parser("groups", help="list groups and how many entries each holds")
+    s.add_argument("parent", nargs="?", help="only below this group")
+    s.add_argument("--limit", type=int, default=200)
 
     s = sp.add_parser("get", help="entry metadata")
     s.add_argument("ref")
@@ -181,8 +190,9 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("query")
     s.add_argument("--site")
 
-    s = sp.add_parser("lint", help="vault hygiene report (paths only)")
+    s = sp.add_parser("lint", help="broken references, repeated and expired secrets (paths only)")
     s.add_argument("--days", type=int, default=30, help="expiring window")
+    s.add_argument("--hygiene", action="store_true", help="also list entries without notes, tags or URL")
 
     s = sp.add_parser("import", help="create/update entries from a locator spec (JSON)")
     s.add_argument("spec")
@@ -214,15 +224,17 @@ def run(a: argparse.Namespace) -> object:
         password = _master_password(a.stdin, repeat=True) if a.password or a.stdin else None
         return init_database(a.database, a.keyfile, password)
     if c == "config":
-        if (a.database, a.keyfile, a.backup_dir) == (None, None, None):
+        if (a.database, a.keyfile, a.backup_dir, a.host_skip_group) == (None,) * 4:
             return current_settings()
-        return use_database(a.database, a.keyfile, a.backup_dir)
+        return use_database(a.database, a.keyfile, a.backup_dir, a.host_skip_group)
     if c == "login":
         return login(_master_password(a.stdin))
     if c == "logout":
         return logout()
     if c == "search":
         return search(a.query, group=a.group, tag=a.tag, regex=a.regex, limit=a.limit)
+    if c == "groups":
+        return groups(a.parent, limit=a.limit)
     if c == "get":
         return get_entry(a.ref, reveal=a.reveal)
     if c == "secret":
@@ -254,7 +266,7 @@ def run(a: argparse.Namespace) -> object:
     if c == "host":
         return host(a.query, site=a.site)
     if c == "lint":
-        return lint(a.days)
+        return lint(a.days, hygiene=a.hygiene)
     if c == "import":
         return import_spec(a.spec, dry_run=a.dry_run)
     if c == "locate":
@@ -263,7 +275,8 @@ def run(a: argparse.Namespace) -> object:
         cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
         return ExitStatus(run_with_secrets(cmd, env=_kv(a.env), askpass=a.askpass))
     if c == "doctor":
-        return doctor()
+        report = doctor()
+        return report if report["ok"] else ExitStatus(1, report)
     if c == "gen":
         return {"password": generate_password(a.length, symbols=not a.no_symbols)}
     raise KpxError(f"unknown command {c}")
@@ -283,10 +296,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": describe_error(e), "request_id": request_id}, ensure_ascii=False),
               file=sys.stderr)
         return 1
+    output = out.output if isinstance(out, ExitStatus) else out
+    if output is not None:
+        print(json.dumps(output, ensure_ascii=False, indent=2))
     if isinstance(out, ExitStatus):
         raise SystemExit(out.code)
-    if out is not None:
-        print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
 

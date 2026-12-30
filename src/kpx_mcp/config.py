@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Self
 
 from kpx_mcp.errors import KpxError
-from kpx_mcp.settings_file import read_settings, settings_path
+from kpx_mcp.settings_file import Settings, read_settings, settings_path
 
 PATH_VARIABLES = {"database": "KPX_DB", "keyfile": "KPX_KEYFILE", "backup_dir": "KPX_BACKUP_DIR"}
+SKIP_GROUPS = "KPX_HOST_SKIP_GROUPS"
 FORMER_DATABASE = Path("Vaults", "ai.kdbx")
 FORMER_KEYFILE = Path(".config", "kpx", "ai.key")
 
@@ -27,6 +28,7 @@ class Config:
     log_file: Path = Path()
     log_level: str = "INFO"
     log_retention_days: int = 365
+    host_skip_groups: tuple[str, ...] = ()
     mcp_write: bool = False
     mcp_reveal: bool = False
     mcp_groups: tuple[str, ...] = ()
@@ -46,7 +48,11 @@ class Config:
 
     @classmethod
     def load(cls) -> Self:
-        paths, sources = _paths()
+        stored = _stored_settings()
+        paths, sources = _paths(stored)
+        skipped = os.environ.get(SKIP_GROUPS)
+        sources["host_skip_groups"] = (SKIP_GROUPS if skipped is not None else
+                                       str(settings_path()) if "host_skip_groups" in stored else "default")
         return cls(
             database=paths["database"],
             keyfile=paths["keyfile"],
@@ -56,6 +62,7 @@ class Config:
             log_file=_log_file(),
             log_level=_log_level(os.environ.get("KPX_LOG_LEVEL", "INFO")),
             log_retention_days=_positive_int("KPX_LOG_RETENTION_DAYS", "365"),
+            host_skip_groups=stored.get("host_skip_groups", ()) if skipped is None else _names(skipped),
             mcp_write=_switch("KPX_MCP_WRITE"),
             mcp_reveal=_switch("KPX_MCP_REVEAL"),
             mcp_groups=_group_paths("KPX_MCP_GROUPS"),
@@ -69,11 +76,15 @@ class Config:
         return cls(log_file=_log_file())
 
 
-def _paths() -> tuple[dict[str, Path | None], dict[str, str]]:
+def _stored_settings() -> Settings:
     stored = read_settings()
+    chosen = os.environ.get("KPX_DB")
+    other = chosen and "database" in stored and not _same_file(chosen, stored["database"])
+    return {} if other else stored
+
+
+def _paths(stored: Settings) -> tuple[dict[str, Path | None], dict[str, str]]:
     chosen = {name: os.environ.get(variable) for name, variable in PATH_VARIABLES.items()}
-    if chosen["database"] and "database" in stored and not _same_file(chosen["database"], stored["database"]):
-        stored = {}
     paths: dict[str, Path | None] = {}
     sources: dict[str, str] = {}
     for name, variable in PATH_VARIABLES.items():
@@ -139,11 +150,15 @@ def _switch(name: str) -> bool:
     return SWITCH[value]
 
 
+def _names(value: str) -> tuple[str, ...]:
+    return tuple(path for item in value.split(",") if (path := item.strip().strip("/")))
+
+
 def _group_paths(name: str) -> tuple[str, ...]:
     value = os.environ.get(name)
     if value is None:
         return ()
-    groups = tuple(path for item in value.split(",") if (path := item.strip().strip("/")))
+    groups = _names(value)
     if not groups:
         raise KpxError(f"{name} is set but names no group")
     return groups

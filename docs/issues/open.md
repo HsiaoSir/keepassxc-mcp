@@ -11,8 +11,3 @@
 - Symptom: an attachment name with `&` or `<` produces invalid XML
 - Reproduce: import a key attachment named `a&b` with `ssh_agent`
 - Severity: low
-
-## Host lookup assumes certain group names
-- Where: `NON_HOST_GROUPS` in `src/kpx_mcp/lookup/hosts.py`
-- Symptom: hosts in groups named `Shared`, `People`, `PKI`, `External` or `Archive` are not found
-- Severity: low, `kpx search` finds them
