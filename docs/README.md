@@ -7,7 +7,7 @@
 | [Queries by AI agents](guides/ai-query.md) | Finding and using an entry in the fewest steps |
 | [Vault layout](guides/vault-layout.md) | Groups, names and tags |
 | [Bulk import](guides/bulk-import.md) | Spec format and locators |
-| [Upgrading](guides/upgrading.md) | From 1.1 to 2.0 step by step, and back |
+| [Upgrading](guides/upgrading.md) | From 1.1 to 2.0 step by step, and back; from 2.0 to 2.1 |
 | [Changelog](CHANGELOG.md) | What each version changes |
 | [Troubleshooting](guides/troubleshooting.md) | Self-check and reading the log |
 | [Decisions](decisions.md) | Why it works the way it does |

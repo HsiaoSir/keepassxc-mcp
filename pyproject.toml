@@ -1,6 +1,6 @@
 [project]
 name = "kpx-mcp"
-version = "2.0.0"
+version = "2.1.0"
 description = "Local MCP server and kpx CLI that let AI agents use a KeePassXC database without handing over the passwords"
 readme = "README.md"
 license = "GPL-3.0-only"

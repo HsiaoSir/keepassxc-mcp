@@ -2,15 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org): a new major version may need changes on your side.
 
-## Unreleased
+## 2.1.0 - 2027-01-02
+
+No breaking changes. [Upgrading](guides/upgrading.md) has the command.
 
 ### Added
 
-- `KPX_MCP_CACHE_SECONDS` lets the MCP server keep the database unlocked for up to 15 minutes, so that repeated reads are faster. It is off by default; read [what it costs](SECURITY.md#keeping-the-database-unlocked) first
+- `KPX_MCP_CACHE_SECONDS` lets the MCP server keep the database unlocked for up to 15 minutes, so that repeated reads are faster. It is off by default; read [what it costs](SECURITY.md#keeping-the-database-unlocked) first ([#9])
 
 ### Changed
 
-- Search, host lookup and `lint` check each group once instead of once per entry, which is faster in large databases
+- Search, host lookup, `lint` and `locate` check each group once instead of once per entry, which is faster in large databases ([#9])
 
 ## 2.0.0 - 2026-12-30
 
@@ -78,3 +80,4 @@ First release: the `kpx` command and an MCP server with search, host lookup, edi
 [#4]: https://github.com/HsiaoSir/keepassxc-mcp/pull/4
 [#5]: https://github.com/HsiaoSir/keepassxc-mcp/pull/5
 [#6]: https://github.com/HsiaoSir/keepassxc-mcp/pull/6
+[#9]: https://github.com/HsiaoSir/keepassxc-mcp/pull/9

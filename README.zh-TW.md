@@ -28,7 +28,7 @@
 **1. 安裝**，使用 [uv](https://docs.astral.sh/uv/)：
 
 ```sh
-uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.0.0
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.1.0
 ```
 
 **2. 選擇密碼庫。** 位置只需設定一次，指令與所有 MCP 工具共用；主密碼也只需輸入一次，會存進系統鑰匙圈：
@@ -101,7 +101,7 @@ kpx host web-1                                                          # 查主
 kpx lint                                                                # 檢查失效參照、重複與過期的密碼
 ```
 
-`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。從 1.1 更新請照 [Upgrading](docs/guides/upgrading.md) 的步驟進行。
+`kp://{群組/標題}#欄位` 指向一個值，所以腳本與範本可以分享，不會帶出密碼。詳見 [Commands and settings](docs/guides/commands.md)。更新舊版請照 [Upgrading](docs/guides/upgrading.md) 的步驟進行。
 
 ## 支援平台
 

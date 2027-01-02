@@ -1,5 +1,13 @@
 # Upgrading from 1.1 to 2.0
 
+**Already on 2.0?** Version 2.1 needs no preparation: run the command below and restart the MCP clients. The settings file, the database and the environment of the MCP clients stay as they are. If you installed from a clone, step 2 shows how, with `v2.1.0`.
+
+```sh
+uv tool install git+https://github.com/HsiaoSir/keepassxc-mcp@v2.1.0
+```
+
+**Still on 1.1?** Follow the steps, then do the same.
+
 Update soon: with 1.1.0 and earlier, two writes at the same time can damage the database. The database itself needs no conversion, and 1.1 can still open it afterwards.
 
 ## 1. Prepare
